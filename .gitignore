@@ -1,0 +1,31 @@
+# Dependencies & build caches
+node_modules/
+.zeus/
+dist/
+
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
+
+# Secrets & credentials (never commit)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+credentials.json
+
+# Keep all GitHub Pages site assets under docs/
+!docs/
+!docs/**

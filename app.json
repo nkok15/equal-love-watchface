@@ -1,0 +1,57 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 20552,
+    "appName": "=LOVE RPG",
+    "appType": "watchface",
+    "version": {
+      "code": 19,
+      "name": "1.0.0"
+    },
+    "vender": "equal-love-fan",
+    "description": "=LOVE RPG Pixel Watchface v1.0.0 Official Release for T-Rex 3 Pro 48mm",
+    "icon": "images/preview.png"
+  },
+  "permissions": [
+    "data:user.hd.step",
+    "data:user.hd.heart_rate",
+    "data:user.hd.distance",
+    "data:user.hd.calorie",
+    "data:user.hd.pai",
+    "data:user.hd.sleep",
+    "data:user.hd.stress",
+    "data:user.hd.stand",
+    "device:os.local_storage"
+  ],
+  "runtime": {
+    "apiVersion": {
+      "minVersion": "3.0",
+      "target": "4.2",
+      "compatible": "3.0"
+    }
+  },
+  "targets": {
+    "480x480-amazfit-t-rex-3-pro": {
+      "module": {
+        "watchface": {
+          "path": "watchface/index",
+          "main": 1,
+          "editable": 0,
+          "lockscreen": 1
+        }
+      },
+      "platforms": [
+        { "deviceSource": 10551552 },
+        { "deviceSource": 10551553 },
+        { "deviceSource": 10551555 }
+      ],
+      "designWidth": 480
+    }
+  },
+  "i18n": {
+    "en-US": { "appName": "=LOVE RPG" },
+    "zh-TW": { "appName": "=LOVE RPG" }
+  },
+  "defaultLanguage": "en-US",
+  "debug": false
+}

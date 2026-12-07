@@ -1,0 +1,87 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  MEMBERS,
+  DEX_CATALOG,
+  createInitialState,
+  computeDailyScore,
+  computeCombatBuff,
+  computeMemberLiveStats,
+  evaluateMemberSkill,
+  computeTapAttackDamage,
+  syncWatchfaceState,
+  resolveMemberOutfit,
+  resolveBossAttackReaction,
+} from '../src/game-core.js'
+
+test('10 official members have Class, Crit Shout, compact weapon, and B-RES', () => {
+  assert.equal(MEMBERS.length, 10)
+  assert.equal(DEX_CATALOG.length, 20)
+  assert.equal(MEMBERS[0].className, 'ATHLETE CHEF')
+  assert.equal(MEMBERS[0].critShout, 'MARATHON BUFF!')
+  assert.equal(MEMBERS[0].stats.bres, 350)
+  const risa = MEMBERS.find((m) => m.id === 'risa')
+  assert.equal(risa.className, 'OJOU-SAMA DETECTIVE')
+  assert.equal(risa.stats.bres, 850)
+})
+
+test('HybridCharge SCORE formula (40/40/20) & combat buff tiers', () => {
+  const sc = computeDailyScore({ bioCharge: 80, steps: 10000, calories: 350 })
+  // 0.8*40 + 1*40 + 1*20 = 92
+  assert.equal(sc.score, 92)
+  assert.equal(computeCombatBuff(92, 80).label, 'ATK +80% *')
+  assert.equal(computeCombatBuff(50, 20).label, 'DEF +50%')
+  assert.equal(computeCombatBuff(30, null).label, 'ATK +10%')
+  assert.equal(computeCombatBuff(55, null).label, 'ATK +30%')
+})
+
+test('Class banner preserves official Class + Lv.1/MAX and EX Bear Cannon at 10 stacks', () => {
+  const shoko = MEMBERS[0]
+  assert.equal(evaluateMemberSkill(shoko, { steps: 1000 }).text, 'ATHLETE CHEF')
+  assert.equal(evaluateMemberSkill(shoko, { steps: 5000 }).text, 'ATHLETE CHEF · Lv.1')
+  assert.equal(evaluateMemberSkill(shoko, { steps: 9000 }).text, 'ATHLETE CHEF · ★MAX')
+
+  const live = computeMemberLiveStats(shoko, { sleepScore: 70, stress: 30, heartRate: 115 })
+  assert.equal(live.bres.base, 350)
+  assert.ok(live.bres.bonus > 0)
+  assert.equal(live.atk.bonus, 30)
+
+  const cannon = computeTapAttackDamage(shoko, { todayScore: 80 }, 10, true)
+  assert.equal(cannon.isCannon, true)
+  assert.equal(cannon.consumedCharge, 10)
+  assert.ok(cannon.damage >= 1300)
+})
+
+test('Milestone DEX unlock returns newlyUnlockedDex and midnight resets daily bears while preserving DEX', () => {
+  let st = createInitialState(55, '2026-12-07')
+  st.bonusBossDamage = 6000
+  st.activeMemberIndex = 3
+  st.autoDeploy = true
+  const s1 = syncWatchfaceState(st, '2026-12-07', { steps: 10500, sleepScore: 88 })
+  assert.ok(s1.newlyUnlockedDex)
+  assert.ok(s1.adventure.defeatedBosses >= 2)
+  const unlockedCount = s1.collectionSummary.uniqueCount
+  assert.ok(unlockedCount >= 1)
+
+  // Roll over to next day (00:00): daily bears & charge reset to 0 (HP 100%), DEX & settings preserved!
+  const s2 = syncWatchfaceState({ ...s1.state, chargeUsedSteps: 600 }, '2026-12-08', { steps: 0, distanceMeters: 0 })
+  assert.equal(s2.state.chargeUsedSteps, 0)
+  assert.equal(s2.state.bonusBossDamage, 0)
+  assert.equal(s2.adventure.defeatedBosses, 0)
+  assert.equal(s2.adventure.bossHpPct, 100)
+  assert.equal(s2.state.activeMemberIndex, 3)
+  assert.equal(s2.state.autoDeploy, true)
+  assert.ok(s2.collectionSummary.uniqueCount >= unlockedCount)
+})
+
+test('MV 3-outfit auto-dress and Boss counter-attack character reactions', () => {
+  assert.equal(resolveMemberOutfit({ steps: 10000, hour: 12 }), 'stage')
+  assert.equal(resolveMemberOutfit({ steps: 5500, hour: 10 }), 'sailor')
+  assert.equal(resolveMemberOutfit({ steps: 5500, hour: 21 }), 'white')
+  assert.equal(resolveMemberOutfit({ steps: 1000, hour: 10 }, 'stage'), 'stage')
+
+  assert.equal(resolveBossAttackReaction('anna', 'counter', {}, 0.2).text, 'MISS!')
+  assert.equal(resolveBossAttackReaction('kiara', 'counter', { bossHpPct: 20 }).text, 'BARRIER!')
+  assert.equal(resolveBossAttackReaction('risa', 'charm', {}).text, 'RESIST!')
+  assert.equal(resolveBossAttackReaction('maika', 'sleepy', {}).text, 'ZZZ...')
+})

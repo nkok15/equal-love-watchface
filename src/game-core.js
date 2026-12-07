@@ -1,0 +1,584 @@
+// Pure JS game-core for =LOVE RPG Watchface v1.6.0 (Zero platform imports)
+
+export const GOAL_THRESHOLD = 60
+export const STEP_GOAL = 10000
+export const MAX_REST_TICKETS = 3
+export const STREAK_TICKET_INTERVAL = 7
+export const MAX_CHARGE_STACKS = 10
+export const STEPS_PER_CHARGE = 200
+export const METERS_PER_BOSS = 2500
+export const NORMAL_BOSS_COUNT = 5 // 12.5 km -> unlocks EX Infinite White Bear King
+
+// Official 10 =LOVE members: code, Class, Crit Shout, Compact Weapon, Base 5-Stats (ATK/DEF/SPD/STA/B-RES)
+export const MEMBERS = [
+  {
+    id: 'shoko', code: '0709', name: 'SHOKO', jp: '瀧脇笙古',
+    className: 'ATHLETE CHEF', critShout: 'MARATHON BUFF!',
+    weapon: 'Hammer & Pipe', shortWeapon: 'HAMMER/PIPE', color: 0xfacc15,
+    stats: { atk: 200, def: 400, spd: 700, sta: 900, bres: 350 },
+  },
+  {
+    id: 'maika', code: '0121', name: 'MAIKA', jp: '佐々木舞香',
+    className: 'ENERGY-SAVING LEGEND STAR', critShout: 'AWAKEN!',
+    weapon: 'White Bear Plush', shortWeapon: 'WHITE BEAR', color: 0xe2e8f0,
+    stats: { atk: 800, def: 300, spd: 700, sta: 400, bres: 350 },
+  },
+  {
+    id: 'iori', code: '0426', name: 'IORI', jp: '野口衣織',
+    className: '2D BRAIN & SUMMONER', critShout: 'TRUE POWER!!',
+    weapon: 'Chainsaw', shortWeapon: 'CHAINSAW', color: 0xc084fc,
+    stats: { atk: 800, def: 300, spd: 700, sta: 400, bres: 350 },
+  },
+  {
+    id: 'emiri', code: '0315', name: 'EMIRI', jp: '大谷映美里',
+    className: 'BEAUTY BERSERKER', critShout: 'RAMEN HEAL!',
+    weapon: 'Giant Hammer', shortWeapon: 'GIANT HAMMER', color: 0xf9a8d4,
+    stats: { atk: 300, def: 700, spd: 500, sta: 450, bres: 600 },
+  },
+  {
+    id: 'hitomi', code: '0119', name: 'HITOMI', jp: '髙松瞳',
+    className: 'SUNSHINE LEADER', critShout: 'SPOTLIGHT ON!',
+    weapon: 'Bow and Arrow', shortWeapon: 'BOW & ARROW', color: 0xf87171,
+    stats: { atk: 800, def: 400, spd: 600, sta: 400, bres: 350 },
+  },
+  {
+    id: 'hana', code: '0204', name: 'HANA', jp: '大場花菜',
+    className: 'SNIPER ILLUSTRATOR', critShout: 'KAWAII!',
+    weapon: 'Rifle', shortWeapon: 'RIFLE', color: 0xfb923c,
+    stats: { atk: 700, def: 250, spd: 500, sta: 550, bres: 550 },
+  },
+  {
+    id: 'kiara', code: '1126', name: 'KIARA', jp: '齋藤樹愛羅',
+    className: 'GAMER BABY', critShout: 'BARRIER!',
+    weapon: 'White Bouquet', shortWeapon: 'WHITE BOUQUET', color: 0xf472b6,
+    stats: { atk: 1200, def: 150, spd: 500, sta: 450, bres: 250 },
+  },
+  {
+    id: 'sana', code: '0803', name: 'SANA', jp: '諸橋沙夏',
+    className: 'DRAMATIC DIVA', critShout: 'DIVA BUFF!',
+    weapon: 'Giant Hammer', shortWeapon: 'GIANT HAMMER', color: 0x4ade80,
+    stats: { atk: 650, def: 650, spd: 400, sta: 300, bres: 550 },
+  },
+  {
+    id: 'anna', code: '1130', name: 'ANNA', jp: '山本杏奈',
+    className: 'SMALL COMMANDER', critShout: 'LIVE REPORT!',
+    weapon: 'Megaphone', shortWeapon: 'MEGAPHONE', color: 0x60a5fa,
+    stats: { atk: 150, def: 750, spd: 800, sta: 500, bres: 250 },
+  },
+  {
+    id: 'risa', code: '0811', name: 'RISA', jp: '音嶋莉沙',
+    className: 'OJOU-SAMA DETECTIVE', critShout: 'INTEL LOCK!',
+    weapon: 'White Bear Plush', shortWeapon: 'WHITE BEAR', color: 0x67e8f9,
+    stats: { atk: 250, def: 950, spd: 250, sta: 250, bres: 850 },
+  },
+]
+
+// 20-Item MV DEX Catalog:
+// #01..#10: 10 official weapons
+// #11..#15: 5 White Bear Army Bosses (incl. MV Pink-Heart Bear & EX King)
+// #16..#20: 5 MV hidden story props
+export const DEX_CATALOG = [
+  ...MEMBERS.map((m, idx) => ({
+    num: idx + 1,
+    id: `dex_${String(idx + 1).padStart(2, '0')}`,
+    kind: 'weapon',
+    icon: `weapons/w16_${m.id}`,
+    label: `${m.name} ${m.shortWeapon}`,
+  })),
+  { num: 11, id: 'dex_11', kind: 'boss', icon: 'dex/dex_11', label: 'SCOUT BEAR' },
+  { num: 12, id: 'dex_12', kind: 'boss', icon: 'dex/dex_12', label: 'RIBBON BEAR' },
+  { num: 13, id: 'dex_13', kind: 'boss', icon: 'dex/dex_13', label: 'CASTLE BEAR' },
+  { num: 14, id: 'dex_14', kind: 'boss', icon: 'dex/dex_14', label: 'HEART BEAR' },
+  { num: 15, id: 'dex_15', kind: 'boss', icon: 'dex/dex_15', label: 'EX BEAR KING' },
+  { num: 16, id: 'dex_16', kind: 'mv', icon: 'dex/dex_16', label: 'WHITE FLAG' },
+  { num: 17, id: 'dex_17', kind: 'mv', icon: 'dex/dex_17', label: 'SAILOR BOW' },
+  { num: 18, id: 'dex_18', kind: 'mv', icon: 'dex/dex_18', label: 'CLOUD TEACUP' },
+  { num: 19, id: 'dex_19', kind: 'mv', icon: 'dex/dex_19', label: 'BEAR CANNON' },
+  { num: 20, id: 'dex_20', kind: 'mv', icon: 'dex/dex_20', label: 'PINK TORCH' },
+]
+
+function clamp(v, min, max) {
+  return v < min ? min : v > max ? max : v
+}
+
+function isValidPos(v) {
+  return typeof v === 'number' && !Number.isNaN(v) && v >= 0
+}
+
+export function hashString32(str) {
+  let h = 2166136261 >>> 0
+  const s = String(str)
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 16777619) >>> 0
+  }
+  return h >>> 0
+}
+
+export function mulberry32(seed32) {
+  let a = seed32 >>> 0
+  return function next() {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export function createInitialState(seed, todayKey) {
+  const numericSeed = typeof seed === 'number' ? seed >>> 0 : hashString32(seed || 'equal-love-v16')
+  return {
+    version: 3,
+    seed: numericSeed,
+    activeMemberIndex: 0, // 0 = SHOKO (0709)
+    autoDeploy: false,
+    xp: 0,
+    level: 1,
+    streak: 0,
+    bestStreak: 0,
+    restTickets: 0,
+    collected: [], // array of dex_01..dex_20 IDs
+    milestonesClaimed: {},
+    adventureMeters: 0,
+    chargeUsedSteps: 0,
+    bonusBossDamage: 0,
+    lastActiveDate: todayKey || null,
+    currentDaySnapshot: null,
+    settled: {},
+  }
+}
+
+export function getMemberById(id) {
+  for (let i = 0; i < MEMBERS.length; i += 1) {
+    if (MEMBERS[i].id === id) return MEMBERS[i]
+  }
+  return MEMBERS[0]
+}
+
+export function cycleActiveMember(state) {
+  return {
+    ...state,
+    autoDeploy: false,
+    activeMemberIndex: ((state.activeMemberIndex || 0) + 1) % MEMBERS.length,
+  }
+}
+
+export function pickAutoDeployMember(ctx = {}) {
+  const bio = typeof ctx.bioCharge === 'number' ? ctx.bioCharge : null
+  const hr = Number(ctx.heartRate) || 0
+  const steps = Number(ctx.steps) || 0
+  const cal = Number(ctx.calories) || 0
+  const sleep = Number(ctx.sleepScore) || 0
+  const stress = Number(ctx.stress) || 0
+  const bat = typeof ctx.battery === 'number' ? ctx.battery : 100
+
+  if (bio !== null && bio <= 25) return getMemberById(bat <= 25 ? 'kiara' : 'maika')
+  if (bat <= 20) return getMemberById('kiara')
+  if (hr >= 135) return getMemberById('iori')
+  if (steps >= 5000) return getMemberById('shoko')
+  if (cal >= 350) return getMemberById('emiri')
+  if (sleep >= 80 && stress > 0 && stress <= 35) return getMemberById('risa')
+  if (stress >= 65) return getMemberById('hana')
+  return MEMBERS[0]
+}
+
+export function getActiveMember(state, ctx = null) {
+  if (state && state.autoDeploy && ctx) return pickAutoDeployMember(ctx)
+  const idx = (state && typeof state.activeMemberIndex === 'number' ? state.activeMemberIndex : 0) % MEMBERS.length
+  return MEMBERS[idx >= 0 ? idx : 0]
+}
+
+/**
+ * v1.6.0 HybridCharge SCORE formula (0..100):
+ * - BioCharge (fallback: sleepScore) = 40%
+ * - Steps / 10,000 = 40%
+ * - TrainingLoad / Calories = 20%
+ * Missing categories are removed from the denominator so the watch is never penalized.
+ */
+export function computeDailyScore(metrics = {}) {
+  let weightedSum = 0
+  let totalWeight = 0
+
+  // 1. BioCharge (40%, fallback: sleepScore / sleepMinutes)
+  let energyRatio = null
+  if (isValidPos(metrics.bioCharge) && metrics.bioCharge > 0) {
+    energyRatio = clamp(metrics.bioCharge / 100, 0, 1)
+  } else if (isValidPos(metrics.sleepScore) && metrics.sleepScore > 0) {
+    energyRatio = clamp(metrics.sleepScore / 100, 0, 1)
+  } else if (isValidPos(metrics.sleepMinutes) && metrics.sleepMinutes > 0) {
+    energyRatio = clamp(metrics.sleepMinutes / 480, 0, 1)
+  }
+  if (energyRatio !== null) {
+    weightedSum += energyRatio * 40
+    totalWeight += 40
+  }
+
+  // 2. Steps / 10,000 (40%)
+  if (isValidPos(metrics.steps)) {
+    weightedSum += clamp(metrics.steps / STEP_GOAL, 0, 1) * 40
+    totalWeight += 40
+  }
+
+  // 3. Training Load & Active Calories (20%)
+  const loadRatios = []
+  if (isValidPos(metrics.trainingLoad) && metrics.trainingLoad > 0) {
+    loadRatios.push(clamp(metrics.trainingLoad / 100, 0, 1))
+  }
+  if (isValidPos(metrics.calories)) {
+    const calTarget = isValidPos(metrics.calorieTarget) && metrics.calorieTarget > 0 ? metrics.calorieTarget : 350
+    loadRatios.push(clamp(metrics.calories / calTarget, 0, 1))
+  }
+  if (loadRatios.length > 0) {
+    let sum = 0
+    for (let i = 0; i < loadRatios.length; i += 1) sum += loadRatios[i]
+    weightedSum += (sum / loadRatios.length) * 20
+    totalWeight += 20
+  }
+
+  if (totalWeight === 0) return { score: 0, totalWeight: 0, hasData: false }
+  return { score: Math.round((weightedSum / totalWeight) * 100), totalWeight, hasData: true }
+}
+
+/**
+ * Combat Buff Evaluation from SCORE + BioCharge (displayed on line 2 of SCORE card & applied to attack)
+ */
+export function computeCombatBuff(score, bioCharge = null) {
+  const bio = typeof bioCharge === 'number' ? bioCharge : null
+  if (bio !== null && bio <= 25) {
+    return { label: 'DEF +50%', atkMult: 1.0, defMode: true, isGold: false }
+  }
+  if (score >= 85 && (bio === null || bio >= 75)) {
+    return { label: 'ATK +80% *', atkMult: 1.8, defMode: false, isGold: true }
+  }
+  if (score >= 70) return { label: 'ATK +50%', atkMult: 1.5, defMode: false, isGold: false }
+  if (score >= 40) return { label: 'ATK +30%', atkMult: 1.3, defMode: false, isGold: false }
+  return { label: 'ATK +10%', atkMult: 1.1, defMode: false, isGold: false }
+}
+
+export function rollDexForKey(seed, key) {
+  const h = hashString32(`${seed >>> 0}:${key}:equal-love-dex16`)
+  const rng = mulberry32(h)
+  return DEX_CATALOG[Math.floor(rng() * DEX_CATALOG.length)] || DEX_CATALOG[0]
+}
+
+export function xpRequiredForLevel(level) {
+  return 100 + (Math.max(1, Number(level) || 1) - 1) * 60
+}
+
+export function computeLevelFromXp(totalXp) {
+  let xp = Math.max(0, Math.floor(Number(totalXp) || 0))
+  let level = 1
+  while (xp >= xpRequiredForLevel(level)) {
+    xp -= xpRequiredForLevel(level)
+    level += 1
+  }
+  return { level, xpInLevel: xp, xpForNext: xpRequiredForLevel(level) }
+}
+
+export function computeAdventureProgress(totalMeters, bonusDamage = 0) {
+  const meters = Math.max(0, Math.floor(Number(totalMeters) || 0))
+  const effectiveMeters = meters + Math.max(0, Math.floor(Number(bonusDamage) || 0))
+  const defeatedBosses = Math.floor(effectiveMeters / METERS_PER_BOSS)
+  const isExMode = defeatedBosses >= NORMAL_BOSS_COUNT
+  const metersInBoss = effectiveMeters % METERS_PER_BOSS
+  const bossHpPct = clamp(100 - Math.round((metersInBoss / METERS_PER_BOSS) * 100), 0, 100)
+
+  if (isExMode) {
+    const exKills = defeatedBosses - NORMAL_BOSS_COUNT
+    return { totalMeters: meters, defeatedBosses, isExMode: true, exKills, stageCode: `EX-${exKills + 1}`, bossHpPct }
+  }
+  return { totalMeters: meters, defeatedBosses, isExMode: false, exKills: 0, stageCode: `1-${defeatedBosses + 1}`, bossHpPct }
+}
+
+export function computeChargeStacks(steps, chargeUsedSteps = 0, bioCharge = null) {
+  const stepGain = Math.max(0, (Number(steps) || 0) - (Number(chargeUsedSteps) || 0))
+  const rate = typeof bioCharge === 'number' && bioCharge >= 75 ? 1.2 : 1.0
+  return clamp(Math.floor((stepGain * rate) / STEPS_PER_CHARGE), 0, MAX_CHARGE_STACKS)
+}
+
+/**
+ * Dynamic 5-Stat Breakdown (returns { base, bonus, total } for ATK, DEF, SPD, STA, B-RES)
+ */
+export function computeMemberLiveStats(member, ctx = {}) {
+  const base = (member && member.stats) || { atk: 500, def: 500, spd: 500, sta: 500, bres: 500 }
+  const hr = Number(ctx.heartRate) || 0
+  const stand = Number(ctx.stand) || 0
+  const bat = typeof ctx.battery === 'number' ? clamp(ctx.battery, 0, 100) : 80
+  const steps = Number(ctx.steps) || 0
+  const cal = Number(ctx.calories) || 0
+  const pai = Number(ctx.paiToday) || 0
+  const sleep = Number(ctx.sleepScore) || 0
+  const stress = typeof ctx.stress === 'number' ? ctx.stress : 0
+
+  const atkBonus = hr >= 140 ? Math.round(base.atk * 0.35) : hr >= 110 ? Math.round(base.atk * 0.15) : 0
+  const defBonus = Math.min(180, stand * 10 + Math.round(bat * 0.5))
+  const spdBonus = Math.min(200, Math.round(clamp(steps / STEP_GOAL, 0, 1) * 180))
+  const staBonus = Math.min(220, Math.floor(cal / 4) + pai * 5)
+  const bresBonus = Math.round(sleep * 1.2) + (stress > 0 && stress <= 40 ? 50 : 0)
+
+  return {
+    atk: { base: base.atk, bonus: atkBonus, total: base.atk + atkBonus },
+    def: { base: base.def, bonus: defBonus, total: base.def + defBonus },
+    spd: { base: base.spd, bonus: spdBonus, total: base.spd + spdBonus },
+    sta: { base: base.sta, bonus: staBonus, total: base.sta + staBonus },
+    bres: { base: base.bres, bonus: bresBonus, total: base.bres + bresBonus },
+  }
+}
+
+/**
+ * Central Banner evaluation:
+ * Always preserves official Class name + skill tier (Lv.1 / ★MAX / COMBO / DEBUFF)
+ */
+export function evaluateMemberSkill(member, ctx = {}) {
+  const m = typeof member === 'string' ? getMemberById(member) : member
+  const steps = Number(ctx.steps) || 0
+  const dist = Number(ctx.distanceMeters) || 0
+  const hr = Number(ctx.heartRate) || 0
+  const cal = Number(ctx.calories) || 0
+  const sleep = Number(ctx.sleepScore) || 0
+  const bat = typeof ctx.battery === 'number' ? ctx.battery : 100
+  const pai = Number(ctx.paiToday) || 0
+  const stress = typeof ctx.stress === 'number' ? ctx.stress : 0
+  const stand = Number(ctx.stand) || 0
+  const hour = typeof ctx.hour === 'number' ? ctx.hour : 12
+  const bossHp = typeof ctx.bossHpPct === 'number' ? ctx.bossHpPct : 100
+  const bio = typeof ctx.bioCharge === 'number' ? ctx.bioCharge : null
+
+  if (stress >= 65) return { tier: 'debuff', icon: 'stress', text: 'CHARM WAVE! WALK 100', mult: 0.85 }
+  if (bio !== null && bio <= 25) return { tier: 'debuff', icon: 'bat', text: `${m.className} · REST`, mult: 0.9 }
+  if (hr >= 135 && steps >= 5000) return { tier: 'combo', icon: 'hr', text: 'SHOKO×HITOMI COMBO', mult: 1.6 }
+  if (sleep >= 80 && stress > 0 && stress <= 35) return { tier: 'combo', icon: 'sleep', text: 'SHOKO×RISA COMBO', mult: 1.5 }
+
+  let level = 0 // 0=idle, 1=lv1, 2=max
+  let icon = 'step'
+  switch (m.id) {
+    case 'shoko': icon = 'step'; level = (steps >= 8000 || dist >= 5000) ? 2 : (steps >= 4000 || dist >= 2500) ? 1 : 0; break
+    case 'maika': icon = 'sleep'; level = (bat <= 20 || hr >= 130) ? 2 : (steps < 2000 || sleep >= 75) ? 1 : 0; break
+    case 'iori': icon = 'hr'; level = hr >= 135 ? 2 : hr >= 105 ? 1 : 0; break
+    case 'emiri': icon = 'cal'; level = cal >= 450 ? 2 : cal >= 200 ? 1 : 0; break
+    case 'hitomi': icon = 'step'; level = (hour >= 7 && hour < 19 && stand >= 8) ? 2 : (hour >= 7 && hour < 19 && stand >= 4) ? 1 : 0; break
+    case 'hana': icon = 'stress'; level = (stress > 0 && stress <= 35 && hr > 0 && hr < 90) ? 2 : (hr > 0 && hr < 95) ? 1 : 0; break
+    case 'kiara': icon = 'bat'; level = (bat <= 20 || bossHp <= 25) ? 2 : (bat <= 35 || bossHp <= 50) ? 1 : 0; break
+    case 'sana': icon = 'cal'; level = pai >= 50 ? 2 : pai >= 10 ? 1 : 0; break
+    case 'anna': icon = 'step'; level = steps >= 6000 ? 2 : steps >= 2500 ? 1 : 0; break
+    case 'risa': icon = 'sleep'; level = sleep >= 85 ? 2 : sleep >= 65 ? 1 : 0; break
+    default: break
+  }
+
+  if (level === 2) return { tier: 'max', icon, text: `${m.className} · ★MAX`, mult: 1.35 }
+  if (level === 1) return { tier: 'lv1', icon, text: `${m.className} · Lv.1`, mult: 1.15 }
+  return { tier: 'idle', icon, text: m.className, mult: 1.0 }
+}
+
+/**
+ * Tap attack damage:
+ * - Base tap: 8%..12% of Boss HP (200..300) * SCORE combat buff
+ * - Charge crit: 25%..35% of Boss HP (625..875) * SCORE combat buff
+ * - EX Mode + 10 charge stacks: White Bear Cannon Beam!
+ */
+export function computeTapAttackDamage(member, ctx = {}, chargeStacks = 0, isExMode = false) {
+  const live = computeMemberLiveStats(member, ctx)
+  const skill = evaluateMemberSkill(member, ctx)
+  const buff = computeCombatBuff(Number(ctx.todayScore) || 0, ctx.bioCharge)
+
+  const atkFactor = clamp((live.atk.total - 150) / 1150, 0, 1)
+  const isCannon = isExMode && chargeStacks >= MAX_CHARGE_STACKS
+  const isCrit = chargeStacks > 0
+
+  let pct = isCannon ? 0.55 : isCrit ? (0.25 + atkFactor * 0.10) : (0.08 + atkFactor * 0.04)
+  pct *= buff.atkMult
+  if (skill.mult > 1.0) pct *= skill.mult
+
+  const damage = Math.max(200, Math.round(METERS_PER_BOSS * pct))
+  return {
+    damage,
+    isCrit,
+    isCannon,
+    consumedCharge: isCannon ? MAX_CHARGE_STACKS : isCrit ? 1 : 0,
+  }
+}
+
+export function applyMilestoneDexDrops(state, todayKey, metrics, defeatedBosses) {
+  const milestones = []
+  if ((metrics.steps || 0) >= 10000) milestones.push('ms_10k_steps')
+  if ((metrics.calories || 0) >= 500) milestones.push('ms_500_cal')
+  if ((metrics.sleepScore || 0) >= 85) milestones.push('ms_85_sleep')
+  if ((metrics.paiToday || 0) >= 100) milestones.push('ms_100_pai')
+  if (defeatedBosses >= 3) milestones.push('ms_3_boss')
+
+  let next = state
+  let newlyUnlocked = null
+  for (let i = 0; i < milestones.length; i += 1) {
+    const key = `${todayKey}:${milestones[i]}`
+    if (!next.milestonesClaimed[key]) {
+      // Pick an uncollected DEX item deterministically if any remain
+      const remaining = DEX_CATALOG.filter((d) => next.collected.indexOf(d.id) === -1)
+      const pool = remaining.length > 0 ? remaining : DEX_CATALOG
+      const item = pool[hashString32(`${next.seed}:${key}`) % pool.length]
+      const collected = next.collected.slice()
+      if (collected.indexOf(item.id) === -1) {
+        collected.push(item.id)
+        newlyUnlocked = item
+      }
+      next = {
+        ...next,
+        collected,
+        milestonesClaimed: { ...next.milestonesClaimed, [key]: item.id },
+      }
+    }
+  }
+  return { state: next, newlyUnlocked }
+}
+
+export function addDaysToDateKey(dateKey, deltaDays) {
+  const [y, m, d] = String(dateKey).split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays))
+  return `${dt.getUTCFullYear()}-${dt.getUTCMonth() + 1 < 10 ? '0' : ''}${dt.getUTCMonth() + 1}-${dt.getUTCDate() < 10 ? '0' : ''}${dt.getUTCDate()}`
+}
+
+export function diffDaysDateKey(fromKey, toKey) {
+  const [y1, m1, d1] = String(fromKey).split('-').map(Number)
+  const [y2, m2, d2] = String(toKey).split('-').map(Number)
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000)
+}
+
+export function settleSingleDay(state, dateKey, snapshotOrNull, threshold = GOAL_THRESHOLD) {
+  if (state.settled[dateKey]) return state
+  const next = { ...state, collected: state.collected.slice(), settled: { ...state.settled } }
+  const scoreInfo = snapshotOrNull ? computeDailyScore(snapshotOrNull) : { score: 0, hasData: false }
+  const passed = scoreInfo.hasData && scoreInfo.score >= threshold
+
+  if (snapshotOrNull) {
+    let dayMeters = 0
+    if (isValidPos(snapshotOrNull.distanceMeters) && snapshotOrNull.distanceMeters > 0) dayMeters = Math.floor(snapshotOrNull.distanceMeters)
+    else if (isValidPos(snapshotOrNull.steps) && snapshotOrNull.steps > 0) dayMeters = Math.floor(snapshotOrNull.steps * 0.75)
+    next.adventureMeters += dayMeters
+  }
+
+  let usedRestTicket = false
+  let itemId = null
+  let xpGained = 0
+
+  if (passed) {
+    next.streak += 1
+    if (next.streak > next.bestStreak) next.bestStreak = next.streak
+    if (next.streak % STREAK_TICKET_INTERVAL === 0 && next.restTickets < MAX_REST_TICKETS) next.restTickets += 1
+    xpGained = Math.round((100 + Math.max(0, scoreInfo.score - threshold)) * (1 + Math.min(1.0, (next.streak - 1) * 0.1)))
+    next.xp += xpGained
+    next.level = computeLevelFromXp(next.xp).level
+    const item = rollDexForKey(next.seed, dateKey)
+    itemId = item.id
+    if (next.collected.indexOf(itemId) === -1) next.collected.push(itemId)
+  } else if (next.streak > 0 && next.restTickets > 0) {
+    next.restTickets -= 1
+    usedRestTicket = true
+  } else {
+    next.streak = 0
+  }
+
+  next.settled[dateKey] = { score: scoreInfo.score, passed, usedRestTicket, itemId, xpGained, streakAfter: next.streak }
+  return next
+}
+
+export function syncWatchfaceState(state, todayKey, todayMetrics) {
+  let next = state
+  if (next.lastActiveDate && next.lastActiveDate < todayKey) {
+    const gap = Math.min(diffDaysDateKey(next.lastActiveDate, todayKey), 365)
+    for (let i = 0; i < gap; i += 1) {
+      const dayKey = addDaysToDateKey(next.lastActiveDate, i)
+      const snap = next.currentDaySnapshot && next.currentDaySnapshot.dateKey === dayKey ? next.currentDaySnapshot : null
+      next = settleSingleDay(next, dayKey, snap)
+    }
+    // Midnight 00:00 reset: reset today's defeated white bears, Boss HP (100%), and step charge;
+    // DEX collected & member/autoDeploy settings are permanently preserved!
+    next = { ...next, chargeUsedSteps: 0, bonusBossDamage: 0 }
+  }
+
+  const m = todayMetrics || {}
+  const todayScore = computeDailyScore(m)
+  next = { ...next, lastActiveDate: todayKey, currentDaySnapshot: { dateKey: todayKey, ...m } }
+
+  let todayMeters = 0
+  if (isValidPos(m.distanceMeters) && m.distanceMeters > 0) todayMeters = Math.floor(m.distanceMeters)
+  else if (isValidPos(m.steps) && m.steps > 0) todayMeters = Math.floor(m.steps * 0.75)
+
+  // Daily boss progress resets cleanly at 00:00 (based on today's distance + today's tap damage)
+  const adventure = computeAdventureProgress(todayMeters, next.bonusBossDamage || 0)
+  const msRes = applyMilestoneDexDrops(next, todayKey, m, adventure.defeatedBosses)
+  next = msRes.state
+
+  const combatBuff = computeCombatBuff(todayScore.score, m.bioCharge)
+  const chargeStacks = computeChargeStacks(m.steps, next.chargeUsedSteps, m.bioCharge)
+
+  return {
+    state: next,
+    activeMember: getActiveMember(next, m),
+    todayScore,
+    combatBuff,
+    newlyUnlockedDex: msRes.newlyUnlocked,
+    chargeStacks,
+    endingUnlocked: next.collected.length >= DEX_CATALOG.length,
+    levelInfo: computeLevelFromXp(next.xp),
+    adventure,
+    collectionSummary: {
+      uniqueCount: next.collected.length,
+      totalCatalog: DEX_CATALOG.length,
+    },
+  }
+}
+
+/**
+ * MV 3-Outfit Auto-Dress System:
+ * Priority: stage (10k steps / ATK+80% / EX high-energy) > sailor (daytime 06-17 + steps>=5k or HR>=105) > white
+ */
+export function resolveMemberOutfit(ctx = {}, manualOutfit = null) {
+  if (manualOutfit === 'white' || manualOutfit === 'sailor' || manualOutfit === 'stage') {
+    return manualOutfit
+  }
+  const steps = Number(ctx.steps) || 0
+  const hr = Number(ctx.heartRate) || 0
+  const hour = typeof ctx.hour === 'number' ? ctx.hour : 12
+  const score = Number(ctx.todayScore) || 0
+  const isEx = Boolean(ctx.isExMode)
+  const isGoldBuff = Boolean(ctx.isGoldBuff)
+
+  if (steps >= STEP_GOAL || isGoldBuff || (isEx && score >= 70)) {
+    return 'stage'
+  }
+  if (hour >= 6 && hour < 18 && (steps >= 5000 || hr >= 105)) {
+    return 'sailor'
+  }
+  return 'white'
+}
+
+/**
+ * Resolve White Bear Boss active attack reaction by official member personality & B-RES.
+ * attackType: 'counter' | 'ambush' | 'charm' | 'sleepy'
+ */
+export function resolveBossAttackReaction(member, attackType, ctx = {}, roll01 = 0.5) {
+  const m = typeof member === 'string' ? getMemberById(member) : member
+  const live = computeMemberLiveStats(m, ctx)
+  const bossHp = typeof ctx.bossHpPct === 'number' ? ctx.bossHpPct : 100
+
+  if (attackType === 'sleepy') {
+    if (m.id === 'maika') return { text: 'ZZZ...', recoil: false, vfx: 'bear_charm' }
+    return { text: 'SLEEPY HUG!', recoil: true, vfx: 'bear_charm' }
+  }
+  if (attackType === 'charm') {
+    if (m.id === 'risa' || live.bres.total >= 600) {
+      return { text: 'RESIST!', recoil: false, vfx: 'bear_charm' }
+    }
+    return { text: 'CHARMED!', recoil: true, vfx: 'bear_charm' }
+  }
+  if (m.id === 'kiara' && bossHp <= 25) {
+    return { text: 'BARRIER!', recoil: false, vfx: 'bear_claw' }
+  }
+  if (m.id === 'anna' && roll01 < 0.7) {
+    return { text: 'MISS!', recoil: false, vfx: 'bear_claw' }
+  }
+  return {
+    text: attackType === 'ambush' ? 'AMBUSH!' : 'OUCH!',
+    recoil: true,
+    vfx: 'bear_claw',
+  }
+}

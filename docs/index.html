@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>=LOVE RPG Watchface v1.0.0｜Amazfit T-Rex 3 Pro 同人像素錶面</title>
+  <meta name="description" content="以 ＝LOVE 第 21 張單曲《恋、はじめました。》MV 為主題打造的 Amazfit T-Rex 3 Pro 16-bit 復古像素 RPG 同人錶面 v1.0.0 互動介紹頁。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 9'><path fill='%23ff7eb3' d='M2 0h2v1h2V0h2v1h1v1h1v3H9v1H8v1H7v1H6v1H4V8H3V7H2V6H1V5H0V2h1V1h1z'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky 16-bit Header -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#hero" class="brand" aria-label="=LOVE RPG Watchface Home">
+        <img src="./public/assets/logo/equal_love_pixel.png" class="brand-heart" width="26" height="22" alt="=LOVE" />
+        <span class="brand-title">=LOVE RPG</span>
+        <span class="brand-ver">v1.0.0</span>
+      </a>
+      <nav class="nav-links" aria-label="主要導覽">
+        <a href="#hero">互動模擬器</a>
+        <a href="#roster">10位成員檔案</a>
+        <a href="#features">RPG × 健康系統</a>
+        <a href="#easter-eggs">隱藏彩蛋</a>
+        <a href="#install">安裝與支援</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ====================================================================
+         SECTION 1: HERO + INTERACTIVE 480x480 T-REX 3 PRO SIMULATOR
+         ==================================================================== -->
+    <section id="hero" class="hero">
+      <div class="container">
+        <div class="hero-banner">
+          <div class="hero-badge-row">
+            <span class="tag-pill tag-pill--pink">＝LOVE 21st SINGLE《恋、はじめました。》MV</span>
+            <span class="tag-pill">AMAZFIT T-REX 3 PRO 480×480</span>
+            <span class="tag-pill tag-pill--gold">RELEASE v1.0.0</span>
+          </div>
+          <h1 class="hero-title">
+            <span class="accent-pink">equal-love-watchface</span> <span class="accent-blue">v1.0.0</span>
+          </h1>
+          <p class="hero-sub">
+            將每日步數、心率、睡眠與 BioCharge™ 化為 16-bit 城堡白熊討伐戰！直接在下方 480×480 實機比例模擬器點擊體驗。
+          </p>
+        </div>
+
+        <div class="sim-grid">
+          <!-- Left: Realistic Amazfit T-Rex 3 Pro Round Watch Frame -->
+          <div class="watch-stage">
+            <div class="trex-bezel" aria-label="Amazfit T-Rex 3 Pro 480x480 錶面互動模擬器">
+              <span class="trex-screw tl" aria-hidden="true"></span>
+              <span class="trex-screw tr" aria-hidden="true"></span>
+              <span class="trex-screw bl" aria-hidden="true"></span>
+              <span class="trex-screw br" aria-hidden="true"></span>
+              <span class="trex-bezel-label top">AMAZFIT · T-REX 3 PRO</span>
+              <span class="trex-bezel-label bottom">=LOVE RPG v1.0.0</span>
+              <div class="watch-screen-wrap" id="watchScreenWrap">
+                <div id="wfRoot" class="wf-root" role="region" aria-label="480x480 實機互動錶面"></div>
+              </div>
+            </div>
+            <div class="pixel-box pixel-box--blue sim-hint-bar">
+              <strong>操作提示：</strong>點白熊攻擊｜單擊成員看 5 維／<strong>雙擊換人</strong>｜點右上切換 AUTO｜點底部 <strong>📖</strong> 開圖鑑｜點愛心換裝
+            </div>
+          </div>
+
+          <!-- Right: Live Interactive Console -->
+          <aside class="pixel-box console-panel" aria-label="錶面即時控制台">
+            <div class="console-title">
+              <span>▶ LIVE CONTROL CONSOLE</span>
+              <span id="consoleMemberTag" style="color: var(--c-pink);">0709 SHOKO</span>
+            </div>
+
+            <!-- 1. Castle Scene Switch -->
+            <div class="console-group">
+              <div class="console-label">
+                <span>🏰 城堡場景切換</span>
+                <span class="val-badge" id="sceneLabel">DAY</span>
+              </div>
+              <div class="btn-row" id="sceneButtons">
+                <button type="button" class="px-btn is-active" data-scene="day">☀ 白天城堡</button>
+                <button type="button" class="px-btn" data-scene="night">🌙 夜晚城堡</button>
+                <button type="button" class="px-btn px-btn--gold" data-scene="ending">🏆 20/20 金色結局</button>
+              </div>
+            </div>
+
+            <!-- 2. MV 3-Outfit Switch -->
+            <div class="console-group">
+              <div class="console-label">
+                <span>👗 MV 三套官方服裝試穿</span>
+                <span class="val-badge" id="outfitLabel">WHITE</span>
+              </div>
+              <div class="btn-row" id="outfitButtons">
+                <button type="button" class="px-btn is-active" data-outfit="white">🤍 白洋裝</button>
+                <button type="button" class="px-btn" data-outfit="sailor">⚓ 藍白水手服</button>
+                <button type="button" class="px-btn px-btn--pink" data-outfit="stage">🎀 黑滾邊打歌服</button>
+              </div>
+            </div>
+
+            <!-- 3. Steps Slider (0 - 10,000) -->
+            <div class="console-group">
+              <div class="console-label">
+                <span>👟 今日步數（連動城牆白熊馬車）</span>
+                <span class="val-badge" id="stepsReadout">6,420 / 10,000</span>
+              </div>
+              <input id="stepsSlider" class="px-slider" type="range" min="0" max="10000" step="100" value="6420" aria-label="今日步數滑桿" />
+            </div>
+
+            <!-- 4. One-Click Special Effects -->
+            <div class="console-group">
+              <div class="console-label">
+                <span>✨ 特殊演出一鍵觸發</span>
+                <span class="val-badge">DEMO FX</span>
+              </div>
+              <div class="btn-grid-2">
+                <button type="button" id="btnCrit" class="px-btn px-btn--gold">⚡ 消耗充能爆擊</button>
+                <button type="button" id="btnBearAtk" class="px-btn px-btn--pink">🐻 白熊反擊 / 魅惑波</button>
+                <button type="button" id="btnCannon" class="px-btn px-btn--red">💥 EX 白熊大砲</button>
+                <button type="button" id="btnLowBat" class="px-btn">🔋 低電量 ≤15%</button>
+                <button type="button" id="btnDexWall" class="px-btn px-btn--gold">📖 開啟圖鑑牆</button>
+                <button type="button" id="btnAod" class="px-btn">🌙 AOD 息屏防烙印</button>
+              </div>
+            </div>
+
+            <div class="console-status-log" id="consoleLog">
+              <span>▶ 系統就緒！點擊右側白熊或使用按鈕試玩所有演出。</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 2: 10-MEMBER RPG ROSTER WALL
+         ==================================================================== -->
+    <section id="roster" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">CHARACTER ARCHIVE · 10 MEMBERS</span>
+          <h2 class="section-title">10 位成員 RPG 角色檔案牆</h2>
+          <p class="section-desc">
+            依據《恋、はじめました。》官方最新定妝照精準校準 10 位成員三階髮色色票、髮型輪廓與打歌服黑白點點頭飾。<strong>點擊任一卡片即可立即切換上方模擬器出場成員！</strong>
+          </p>
+        </div>
+        <div id="rosterGrid" class="roster-grid" aria-label="10位成員角色卡片"></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 3: CORE RPG x HEALTH DATA FEATURES
+         ==================================================================== -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">SYSTEM MECHANICS · RPG × BIOMETRICS</span>
+          <h2 class="section-title">核心功能解說：真實健康數據驅動的像素 RPG</h2>
+          <p class="section-desc">
+            不只是裝飾錶面，你的每一次跨步、心率飆升、深層睡眠與站立達標，都會即時轉化為成員的戰鬥力與演出彩蛋。
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <!-- 1. HybridCharge SCORE -->
+          <article class="pixel-box pixel-box--gold feature-card">
+            <div class="feature-head">
+              <span class="feature-icon">★</span>
+              <h3>HybridCharge™ 戰力評分（SCORE 0–100）</h3>
+            </div>
+            <p style="font-size: 0.92rem; color: var(--c-muted);">
+              採動態去分母加權演算法，若部分數據尚未產生（如剛睡醒）會自動從分母排除，絕不無故扣分：
+            </p>
+            <div class="formula-bar" role="img" aria-label="BioCharge 40%、萬步 40%、訓練負荷與卡路里 20%">
+              <div class="formula-seg" style="width: 40%; background: #ff7eb3;">BIO 40%</div>
+              <div class="formula-seg" style="width: 40%; background: #7cc4ff;">STEP 40%</div>
+              <div class="formula-seg" style="width: 20%; background: #ffd54f;">CAL 20%</div>
+            </div>
+            <ul class="tier-list">
+              <li><strong>SCORE ≥ 85 且體能 ≥ 75</strong>：啟動金色 <span style="color: var(--c-gold);">ATK +80% ★</span>，同時觸發打歌服換裝！</li>
+              <li><strong>SCORE 70–84 / 40–69 / &lt; 40</strong>：依序賦予 <span style="color: var(--c-blue);">ATK +50% / +30% / +10%</span>。</li>
+              <li><strong>體能 BioCharge ≤ 25</strong>：自動切換 <span style="color: var(--c-pink);">DEF +50%</span> 省電護盾，提醒適度休息。</li>
+            </ul>
+          </article>
+
+          <!-- 2. 5-Stat Live Body Bonus -->
+          <article class="pixel-box pixel-box--pink feature-card">
+            <div class="feature-head">
+              <span class="feature-icon">5D</span>
+              <h3>五維即時身體加成（5-Stat Live Bonus）</h3>
+            </div>
+            <p style="font-size: 0.92rem; color: var(--c-muted); margin-bottom: 10px;">
+              點擊成員彈出 5 維武器面板，即時以 <code>原值+加成</code> 與 5 排彩色點點條呈現：
+            </p>
+            <ul class="tier-list">
+              <li><strong style="color: #f87171;">ATK 攻擊力</strong>：即時心率（≥110 加成 15%、≥140 狂暴加成 35%）。</li>
+              <li><strong style="color: #60a5fa;">DEF 防禦力</strong>：今日站立小時數 ×10 ＋ 手錶剩餘電量 ×0.5。</li>
+              <li><strong style="color: #34d399;">SPD 敏捷度</strong>：今日萬步達成率（最高額外 +180）。</li>
+              <li><strong style="color: #facc15;">STA 續航力</strong>：活動卡路里與當日 PAI 活力指數累積加成。</li>
+              <li><strong style="color: #f472b6;">B-RES 白熊魅力抗性</strong>：睡眠分數 ×1.2 ＋ 低壓力（≤40）額外 +50，決定是否能免疫魅惑波！</li>
+            </ul>
+          </article>
+
+          <!-- 3. Intuitive HUD & Touch Hotspot Guide -->
+          <article class="pixel-box pixel-box--blue feature-card feature-card--full">
+            <div class="feature-head">
+              <span class="feature-icon">HUD</span>
+              <h3>直覺化 HUD 與觸控熱區操作指南</h3>
+            </div>
+            <p style="font-size: 0.92rem; color: var(--c-muted);">
+              底部第一行採用「三圖示＋三色分流」設計，5 位數步數也不重疊，資訊一目了然：
+            </p>
+            <div class="hud-trio-demo">
+              <span style="color: #ffffff;">👟 6420（今日精確步數）</span>
+              <span style="color: #5a6b82;">|</span>
+              <span style="color: #ff7eb3;">🐻 #4（今日白熊進度 · 00:00 重置）</span>
+              <span style="color: #5a6b82;">|</span>
+              <span style="color: #ffd54f;">📖 12/20（永久保存 MV 圖鑑）</span>
+            </div>
+            <div class="hotspot-grid">
+              <div class="hotspot-item">
+                <span class="hs-zone">▶ 左側成員區</span>
+                單擊彈出 5 維武器面板（4.5 秒自動收起）；<strong>雙擊</strong>循環切換 10 位成員。
+              </div>
+              <div class="hotspot-item">
+                <span class="hs-zone">▶ 右側白熊 ＋ 血條區</span>
+                點擊發動突進揮擊（+28px），有步數充能時觸發金色爆擊與必殺技喊招！
+              </div>
+              <div class="hotspot-item">
+                <span class="hs-zone">▶ 右上 MEMBER 卡片</span>
+                單擊切換 <code>AUTO</code> 自動派兵／手動模式；<strong>雙擊</strong>一鍵回歸首推 <code>0709 SHOKO</code>。
+              </div>
+              <div class="hotspot-item">
+                <span class="hs-zone">▶ 中央 =LOVE 愛心 Logo</span>
+                點擊現場試穿 MV 三套服裝（白洋裝 → 水手服 → 打歌服 → AUTO）。
+              </div>
+              <div class="hotspot-item">
+                <span class="hs-zone">▶ 底部 📖 x/20 熱區</span>
+                點擊彈出 5×4 金框 <code>MV COLLECTION</code> 圖鑑牆（5 秒自動收起）。
+              </div>
+            </div>
+          </article>
+
+          <!-- 4. MV 3-Outfit & Bear Carriage -->
+          <article class="pixel-box feature-card">
+            <div class="feature-head">
+              <span class="feature-icon">MV</span>
+              <h3>MV 三套自動換裝 × 城牆白熊馬車行軍</h3>
+            </div>
+            <ul class="bullet-list">
+              <li><strong>🤍 經典純白洋裝</strong>：日常預設登場服裝，還原 MV 開場城堡氛圍。</li>
+              <li><strong>⚓ 藍白水手服</strong>：日間（06:00–17:59）步數達 5,000 或心率 ≥ 105 自動換裝。</li>
+              <li><strong>🎀 黑滾邊華麗打歌服</strong>：單日破萬步、達成 <code>ATK +80% ★</code> 或 EX 高能模式自動換裝，同步戴上各成員專屬黑白點點頭飾！</li>
+              <li><strong>🐴 城牆迷你白熊馬車</strong>：貼齊城牆鋸齒線，每 1,000 步向右推進一格（共 11 停靠點），達成 10,000 步抵達終點亮起金色星光彩蛋！</li>
+            </ul>
+          </article>
+
+          <!-- 5. Zepp OS Deep Optimization -->
+          <article class="pixel-box feature-card">
+            <div class="feature-head">
+              <span class="feature-icon">OS</span>
+              <h3>Zepp OS 4.2 實機深度效能優化</h3>
+            </div>
+            <ul class="bullet-list">
+              <li><strong>10 格獨立像素方塊血條</strong>：改採離散方塊切換 <code>VISIBLE</code>，徹底杜絕 T-Rex 3 Pro 動態改寬不重繪問題。</li>
+              <li><strong>8-bit Indexed PNG 資產壓縮</strong>：全套 180 張像素圖僅佔 <strong>216.4 KB</strong>，所有彈窗預建復用、嚴禁點擊洩漏記憶體。</li>
+              <li><strong>原生低耗電元件</strong>：秒數與 HRV 採系統原生 <code>IMG_TIME</code> / <code>TEXT_IMG</code>，藍牙斷線採原生 <code>IMG_STATUS</code>。</li>
+              <li><strong>AOD 防烙印護屏</strong>：AOD 低亮度空心 <code>=LOVE</code> Logo（暗粉 <code>#8C3B58</code>）＋ 暗灰白時間（<code>#999999</code>）＋ 每分鐘 3×3（<code>±6px</code>）Pixel Shift 防烙印。</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 4: HIDDEN EASTER EGGS (SPOILER TOGGLE CARDS)
+         ==================================================================== -->
+    <section id="easter-eggs" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">SECRET ARCHIVE · SPOILER ALERT</span>
+          <h2 class="section-title">隱藏彩蛋一覽（點擊展開防雷）</h2>
+          <p class="section-desc">
+            錶面內埋藏了 5 大致敬《恋、はじめました。》MV 與成員真實性格的隱藏演出，想自己探索的粉絲可以跳過，或點擊卡片偷看劇透！
+          </p>
+        </div>
+
+        <div class="easter-list">
+          <div class="spoiler-card">
+            <button type="button" class="spoiler-trigger" aria-expanded="false">
+              <span class="spoiler-title-wrap">
+                <span class="spoiler-badge">SECRET #1</span>
+                <span>DEX 20/20 通關結局背景：金色晨光插旗白熊山</span>
+              </span>
+              <span class="spoiler-chevron">[ 點擊展開 ▼ ]</span>
+            </button>
+            <div class="spoiler-body">
+              透過每日達標與單日里程碑（萬步、500 大卡、85 睡眠、100 PAI、打倒 3 隻白熊）收集滿 <strong>10 把成員專屬武器 ＋ 5 種白熊頭目 ＋ 5 項 MV 關鍵道具</strong>（勝利白旗愛心雲、水手服蝴蝶結、雲海下午茶杯、電焊面罩白熊大砲、粉紅隧道手電筒），即可永久解鎖「<strong>金色晨光插旗白熊山</strong>」通關城堡背景！
+            </div>
+          </div>
+
+          <div class="spoiler-card">
+            <button type="button" class="spoiler-trigger" aria-expanded="false">
+              <span class="spoiler-title-wrap">
+                <span class="spoiler-badge">SECRET #2</span>
+                <span>EX 決戰「白熊大砲」名場面必殺光束</span>
+              </span>
+              <span class="spoiler-chevron">[ 點擊展開 ▼ ]</span>
+            </button>
+            <div class="spoiler-body">
+              單日累積推進 <strong>12.5 km</strong>（擊敗 5 隻一般白熊）後將解鎖 <strong>EX 無限巨大白熊王</strong>。此時集滿 <strong>10 層步數充能</strong>並點擊白熊，將一次消耗全部充能發射 MV 名場面「<strong>EX 白熊大砲光束（CANNON!）</strong>」，一口氣削去 55% 以上巨額血量！
+            </div>
+          </div>
+
+          <div class="spoiler-card">
+            <button type="button" class="spoiler-trigger" aria-expanded="false">
+              <span class="spoiler-title-wrap">
+                <span class="spoiler-badge">SECRET #3</span>
+                <span>白熊 4 種主動攻擊 × 成員專屬人設接招彩蛋</span>
+              </span>
+              <span class="spoiler-chevron">[ 點擊展開 ▼ ]</span>
+            </button>
+            <div class="spoiler-body">
+              白熊除了每 4 次攻擊（或瀕死狂暴每 2 次）會<strong>戰鬥反擊</strong>外，還會在久坐時發動<strong>突襲（AMBUSH +5% HP）</strong>、高壓（≥65）施放<strong>魅惑波（CHARM WAVE! 需走 100 步淨化）</strong>、深夜 00:30–05:00 施放<strong>熬夜抱睡（SLEEPY HUG）</strong>。而不同成員有專屬人設反應：<code>ANNA</code> 70% 高速迴避 <strong>MISS!</strong>、<code>KIARA</code> 低血花束護盾 <strong>BARRIER!</strong>、<code>RISA</code>（或 B-RES ≥ 600）直接 <strong>RESIST!</strong> 免疫、<code>MAIKA</code> 遇到抱睡更是直接跟著一起 <strong>ZZZ...</strong>！
+            </div>
+          </div>
+
+          <div class="spoiler-card">
+            <button type="button" class="spoiler-trigger" aria-expanded="false">
+              <span class="spoiler-title-wrap">
+                <span class="spoiler-badge">SECRET #4</span>
+                <span>低電量 ≤15% 省電傳說之星 MAIKA 強制接管</span>
+              </span>
+              <span class="spoiler-chevron">[ 點擊展開 ▼ ]</span>
+            </button>
+            <div class="spoiler-body">
+              當手錶電量降至 <strong>≤ 15%</strong> 時，將以全系統最高優先級強制派駐「省電傳說之星」<code>0121 MAIKA</code>，中央橫幅顯示 <code>MAIKA · ZZZ (LOW BAT)</code>，並自動暫停角色／白熊動畫與所有馬達震動，陪你撐到充電為止（充回 &gt;15% 自動恢復）。
+            </div>
+          </div>
+
+          <div class="spoiler-card">
+            <button type="button" class="spoiler-trigger" aria-expanded="false">
+              <span class="spoiler-title-wrap">
+                <span class="spoiler-badge">SECRET #5</span>
+                <span>雙人連攜 COMBO 隱藏加成</span>
+              </span>
+              <span class="spoiler-chevron">[ 點擊展開 ▼ ]</span>
+            </button>
+            <div class="spoiler-body">
+              當身體狀態達成特定雙重條件時，中央橫幅將閃耀金色連攜標誌並大幅提升傷害倍率：
+              <br />• <strong>SHOKO × HITOMI COMBO（×1.6）</strong>：心率 ≥ 135 且 今日步數 ≥ 5,000（熱血燃脂模式）
+              <br />• <strong>SHOKO × RISA COMBO（×1.5）</strong>：睡眠分數 ≥ 80 且 壓力 1–35（完美狀態模式）
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 5: SUPPORTED DEVICES, QR INSTALL & TRI-LINGUAL DISCLAIMER
+         ==================================================================== -->
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">COMPATIBILITY &amp; INSTALLATION · v1.0.0</span>
+          <h2 class="section-title">支援機型與實機安裝教學</h2>
+        </div>
+
+        <div class="install-grid">
+          <!-- Supported Devices -->
+          <div class="pixel-box feature-card">
+            <div class="feature-head">
+              <span class="feature-icon">⌚</span>
+              <h3>支援機型相容性清單</h3>
+            </div>
+
+            <div class="device-row" style="border-color: var(--c-green);">
+              <span>✅</span>
+              <div>
+                <strong style="color: var(--c-green);">已實機完整驗證：Amazfit T-Rex 3 Pro（48mm）</strong><br />
+                <span style="color: var(--c-muted);">480×480 圓形 AMOLED / Zepp OS 4.2，所有互動、感測器、AOD 防烙印與存檔皆實機驗證通過。</span>
+              </div>
+            </div>
+
+            <div class="device-row" style="border-color: var(--c-gold);">
+              <span>⚠️</span>
+              <div>
+                <strong style="color: var(--c-gold);">理論相容機型</strong><br />
+                <span style="color: var(--c-muted);">同為 480×480 圓形螢幕且支援 Zepp OS 3.0–4.2 之 Amazfit 錶款（部分進階數據如 HRV／BioCharge 依各機型韌體支援度自動顯示或安全 fallback）。</span>
+              </div>
+            </div>
+
+            <div class="device-row" style="border-color: var(--c-red);">
+              <span>❌</span>
+              <div>
+                <strong style="color: var(--c-red);">不支援機型</strong><br />
+                <span style="color: var(--c-muted);">非 480×480 解析度之錶款，以及所有方形螢幕錶款（版面專為 480×480 圓形錶圈安全邊距手工對齊）。</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real Scannable v1.0.0 QR Code & 3-Step Guide -->
+          <div class="pixel-box pixel-box--pink qr-card">
+            <h3 style="color: var(--c-pink); font-size: 1.05rem;">📱 掃描 QR Code 下載安裝（v1.0.0）</h3>
+            <div class="qr-placeholder" style="width: 236px; height: auto; padding: 10px;">
+              <img src="./public/assets/qr_v1.0.0.png" alt="=LOVE RPG v1.0.0 Zepp App 實機安裝 QR Code" width="210" height="210" style="display: block; width: 210px; height: 210px;" />
+              <strong class="px-font" style="font-size: 0.56rem; color: #0f172a; margin-top: 8px;">=LOVE RPG - v1.0.0</strong>
+              <span style="font-size: 0.72rem; color: #475569; margin-top: 2px;">Amazfit T-Rex 3 Pro (48mm)</span>
+            </div>
+            <ol class="steps-list">
+              <li><strong>Step 1：</strong>開啟手機 <strong>Zepp App</strong> → 我的 → 設定 → 關於 → 連續點擊 Logo 開啟<strong>開發者模式</strong>。</li>
+              <li><strong>Step 2：</strong>進入「裝置 → 開發者模式 → Mini Program → 掃描」對準上方 QR Code。</li>
+              <li><strong>Step 3：</strong>點擊安裝並等待藍牙同步完成，即可於手錶切換為 <code>=LOVE RPG v1.0.0</code>！</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ====================================================================
+       TRI-LINGUAL FAN-WORK & COPYRIGHT DISCLAIMER FOOTER
+       ==================================================================== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div style="text-align: center;">
+        <span class="section-kicker">DISCLAIMER · 免責聲明 · 免責事項</span>
+      </div>
+
+      <div class="disclaimer-grid">
+        <div class="disclaimer-col">
+          <h4>🇹🇼 繁體中文聲明</h4>
+          <p>
+            本錶面專案（<code>equal-love-watchface v1.0.0</code>）為個人出於喜愛製作之<strong>非官方、非營利同人二創作品</strong>，與官方無任何關聯。團體名稱「＝LOVE」、第 21 張單曲《恋、はじめました。》MV 世界觀與成員相關著作權與商標，均歸屬於 <strong>代々木アニメーション学院（Yoyogi Animation Academy）、Sony Music Labels</strong> 及原權利人所有；Amazfit 與 Zepp OS 商標歸屬 <strong>Zepp Health</strong> 所有。嚴禁任何商業用途、轉售或收費分發；若版權方有任何疑慮或要求，本專案將立即配合下架。錶面內 RPG 數值（SCORE、ATK、B-RES 等）僅供娛樂互動，不具醫療診斷或專業運動建議效力。
+          </p>
+        </div>
+
+        <div class="disclaimer-col">
+          <h4>🇯🇵 日本語免責事項</h4>
+          <p>
+            本ウォッチフェイス（<code>equal-love-watchface v1.0.0</code>）は、ファンによる<strong>非公式・非営利の二次創作作品</strong>であり、公式とは一切関係ありません。「＝LOVE」、21stシングル『恋、はじめました。』MV の世界観およびメンバーに関する著作権・商標権は、<strong>代々木アニメーション学院、Sony Music Labels</strong> および各権利者に帰属します。Amazfit / Zepp OS は <strong>Zepp Health</strong> の商標です。商用利用・転売・有料配布は固く禁じます。権利者様からのご要望があった場合は速やかに公開を停止いたします。表示される RPG 数値はエンターテインメント目的であり、医療診断や専門的な運動指導を代替するものではありません。
+          </p>
+        </div>
+
+        <div class="disclaimer-col">
+          <h4>🇺🇸 ENGLISH DISCLAIMER</h4>
+          <p>
+            This watchface project (<code>equal-love-watchface v1.0.0</code>) is an <strong>unofficial, non-profit fan-made derivative work</strong> created out of admiration and is not affiliated with any official entity. All copyrights and trademarks related to "=LOVE", the 21st single "Koi, Hajimemashita." MV concept, and its members belong to <strong>Yoyogi Animation Academy, Sony Music Labels</strong>, and their respective owners. Amazfit and Zepp OS are trademarks of <strong>Zepp Health</strong>. Commercial use, resale, or paid distribution is strictly prohibited; this project will be taken down immediately upon request by rights holders. All RPG stats (SCORE, ATK, B-RES, etc.) are for entertainment only and do not constitute medical or professional fitness advice.
+          </p>
+        </div>
+      </div>
+
+      <p class="footer-bottom">
+        =LOVE RPG WATCHFACE v1.0.0 · MADE WITH ♥ FOR AMAZFIT T-REX 3 PRO · FAN-MADE PIXEL TRIBUTE
+      </p>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
