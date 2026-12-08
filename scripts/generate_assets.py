@@ -835,11 +835,175 @@ def generate_weapons_vfx_and_icons():
         ]),
     }
 
+    # 10 genuinely distinct 12x12 weapon pixel-art matrices (rendered at scale=2 -> 24x24 8-bit Indexed PNG!)
+    weapon_24_grids = {
+        # 01 SHOKO: Steel Pipe & Hammer (銀灰鐵管+錘頭)
+        "shoko": [
+            "......KKKK..",
+            ".....KMMWWK.",
+            "..KKKKMMMMK.",
+            ".KMMWKKKKKK.",
+            ".KMK....KMK.",
+            ".KMK....KMK.",
+            ".KMK....KMK.",
+            ".KMK....KMK.",
+            ".KMK....KMK.",
+            ".KMK....KAK.",
+            "..KK....KK..",
+            "............",
+        ],
+        # 02 MAIKA: White Bear Plush (純白小熊+粉紅愛心)
+        "maika": [
+            ".KKK....KKK.",
+            "KWWWK..KWWWK",
+            "KWPKKKKKKPWK",
+            ".KWWWWWWWWK.",
+            ".KWWKWWKWWK.",
+            ".KWWWWWWWWK.",
+            "..KWWPPWWK..",
+            ".KWWPPPPWWK.",
+            ".KWWWWWWWWK.",
+            "..KWWKKWWK..",
+            "..KKK..KKK..",
+            "............",
+        ],
+        # 03 IORI: Chainsaw (紫色機身+銀白鋸齒刀刃)
+        "iori": [
+            "............",
+            "....K.K.K.K.",
+            "...KMWMWMWWK",
+            ".KKKMWWWWWWK",
+            "KAAKMWMWMWWK",
+            "KAAAKKKKKKK.",
+            "KAAAK.......",
+            "KAAAK.......",
+            ".KKK........",
+            "............",
+            "............",
+            "............",
+        ],
+        # 04 EMIRI: Pink Giant Hammer (粉紅巨錘)
+        "emiri": [
+            "..KKKKKKKK..",
+            ".KPPPPPPPPK.",
+            ".KPWWPPWWPK.",
+            ".KPPPPPPPPK.",
+            ".KPPPPPPPPK.",
+            "..KKKKKKKK..",
+            ".....KMK....",
+            ".....KMK....",
+            ".....KMK....",
+            ".....KMK....",
+            ".....KKK....",
+            "............",
+        ],
+        # 05 HITOMI: Bow & Arrow (鮮紅弓箭)
+        "hitomi": [
+            "....KKK.....",
+            "...KAAK..KK.",
+            "..KAK..KWWK.",
+            ".KAK..KWWK..",
+            ".KAK.KWWK...",
+            "KAK.KWWK....",
+            "KAKKWWK.....",
+            ".KAKWK......",
+            ".KAK........",
+            "..KAK.......",
+            "...KAAK.....",
+            "....KKK.....",
+        ],
+        # 06 HANA: Sniper Rifle (橘色槍托+長黑槍管+瞄準鏡)
+        "hana": [
+            "............",
+            "....KKKK....",
+            "....KMMK....",
+            "..KKKKKKKKKK",
+            ".KAAKMMMMMMK",
+            "KAAAKKKKKKKK",
+            "KAAAK.KMK...",
+            "KAAK..KK....",
+            ".KK.........",
+            "............",
+            "............",
+            "............",
+        ],
+        # 07 KIARA: White Bouquet (純白花束+粉紅緞帶)
+        "kiara": [
+            "...KK..KK...",
+            "..KWWKKWWK..",
+            ".KWWWWWWWWK.",
+            ".KWKWWWWKWK.",
+            "..KWWWWWWK..",
+            "...KPPPPK...",
+            "..KPPWWPPK..",
+            "...KPPPPK...",
+            "....KGGK....",
+            "....KGGK....",
+            ".....KK.....",
+            "............",
+        ],
+        # 08 SANA: Green Giant Hammer (翠綠巨錘)
+        "sana": [
+            "..KKKKKKKK..",
+            ".KGGGGGGGGK.",
+            ".KGWWGGWWGK.",
+            ".KGGGGGGGGK.",
+            ".KGGGGGGGGK.",
+            "..KKKKKKKK..",
+            ".....KMK....",
+            ".....KMK....",
+            ".....KMK....",
+            ".....KMK....",
+            ".....KKK....",
+            "............",
+        ],
+        # 09 ANNA: Megaphone (藍白大聲公+音波)
+        "anna": [
+            ".......KK...",
+            "......KBBK..",
+            "....KKBWWK..",
+            "..KKBWWWWK.W",
+            ".KBBWWWWWK..",
+            ".KBBWWWWWK.W",
+            "..KKBWWWWK..",
+            "....KKBWWK..",
+            "....KMKBBK..",
+            "....KMK.KK..",
+            "....KK......",
+            "............",
+        ],
+        # 10 RISA: Blue-Ribbon White Bear (純白小熊+天藍蝴蝶結)
+        "risa": [
+            ".KKK....KKK.",
+            "KWWWK..KWWWK",
+            "KWWKKKKKKWWK",
+            ".KWWWWWWWWK.",
+            ".KWWKWWKWWK.",
+            ".KWWWWWWWWK.",
+            "..KBBWWBBK..",
+            ".KBBBBBBBBK.",
+            ".KWWBBBBWWK.",
+            "..KWWKKWWK..",
+            "..KKK..KKK..",
+            "............",
+        ],
+    }
+
     for mid, h_main, _h_shad, _h_high, accent, *_rest in MEMBERS:
         hair = hex_rgb(h_main)
+        pal_w24 = {
+            ".": None,
+            "K": (24, 24, 34, 255),
+            "W": (255, 255, 255, 255),
+            "M": (180, 192, 210, 255),
+            "A": (*accent, 255),
+            "P": (249, 136, 188, 255),
+            "G": (74, 222, 128, 255),
+            "B": (96, 190, 255, 255),
+        }
         pal_w = {".": None, "A": (*accent, 255), "W": (255, 255, 255, 255), "M": (180, 190, 205, 255)}
         pal_b = {".": None, "A": (*accent, 255), "W": (255, 255, 255, 255), "K": (*hair, 255)}
-        render_grid(w8, pal_w, scale=2).save(os.path.join(w_dir, f"w16_{mid}.png"))
+        render_grid(weapon_24_grids[mid], pal_w24, scale=2).save(os.path.join(w_dir, f"w16_{mid}.png"))  # 24x24!
         render_grid(wp12, pal_w, scale=3).save(os.path.join(i_dir, f"wp_{mid}.png"))
         render_grid(bg12, pal_b, scale=3).save(os.path.join(i_dir, f"bg_{mid}.png"))
         (ca, cb), vgrid = vfx_specs[mid]
@@ -1022,7 +1186,7 @@ def generate_weapons_vfx_and_icons():
         "locked": ((71, 85, 105, 255),   ["..AAAA..", ".A....A.", ".....AA.", "...AAA..", "...AA...", "........", "...AA...", "........"]),
     }
     for dname, (col, dgrid) in dex_specs.items():
-        render_grid(dgrid, {".": None, "A": col, "W": (255, 255, 255, 255), "K": (24, 24, 34, 255)}, scale=2).save(os.path.join(dex_dir, f"{dname}.png"))
+        render_grid(dgrid, {".": None, "A": col, "W": (255, 255, 255, 255), "K": (24, 24, 34, 255)}, scale=3).save(os.path.join(dex_dir, f"{dname}.png"))  # 24x24!
 
 
 def generate_digits():

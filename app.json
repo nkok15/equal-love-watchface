@@ -5,11 +5,11 @@
     "appName": "=LOVE RPG",
     "appType": "watchface",
     "version": {
-      "code": 21,
-      "name": "1.0.0"
+      "code": 22,
+      "name": "1.1.0"
     },
     "vender": "equal-love-fan",
-    "description": "=LOVE RPG Pixel Watchface v1.0.0 Official Release for T-Rex 3 Pro 48mm",
+    "description": "=LOVE RPG Pixel Watchface v1.1.0 (350x310 Big DEX + 10 Real Weapons) for T-Rex 3 Pro 48mm",
     "icon": "images/preview.png"
   },
   "permissions": [

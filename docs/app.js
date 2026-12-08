@@ -395,29 +395,69 @@
   dexHotspot.title = '開啟 5×4 MV COLLECTION 圖鑑牆';
   wfRoot.appendChild(dexHotspot);
 
-  // 9. Pop-up 5x4 Gold-Bordered MV COLLECTION Wall (z-index: 60, left=108, top=174, 264x176)
+  // 9. Pop-up 350x310 Big 5x4 Gold-Bordered MV COLLECTION Wall (x=65, y=85, 01-20 numbers, 44px bottom detail bar, 8s auto-hide)
   const dexLayer = document.createElement('div');
   dexLayer.className = 'wf-dex-modal wf-hidden';
-  dexLayer.title = '點擊立即關閉圖鑑牆';
   wfRoot.appendChild(dexLayer);
-  const dexTitleEl = elText(dexLayer, 6, 6, 248, 22, 13, '#ffd54f', 'center', 'MV COLLECTION 12/20');
+  const dexTitleEl = elText(dexLayer, 8, 6, 328, 24, 15, '#ffd54f', 'center', 'MV COLLECTION 12/20', true);
+  dexTitleEl.title = '點擊標題關閉圖鑑牆';
+  dexTitleEl.addEventListener('click', () => {
+    if (state.timers.dex) { clearTimeout(state.timers.dex); state.timers.dex = null; }
+    dexLayer.classList.add('wf-hidden');
+  });
+
   const dexGridEl = document.createElement('div');
   dexGridEl.className = 'wf-dex-grid';
   dexLayer.appendChild(dexGridEl);
+
+  const dexDetailEl = document.createElement('div');
+  dexDetailEl.className = 'wf-dex-detail';
+  const dexDetailTitleEl = document.createElement('div');
+  dexDetailTitleEl.className = 'wf-dex-detail-title';
+  dexDetailTitleEl.textContent = 'TAP ICON FOR DETAILS';
+  const dexDetailSubEl = document.createElement('div');
+  dexDetailSubEl.className = 'wf-dex-detail-sub';
+  dexDetailSubEl.textContent = '20/20 UNLOCKS GOLDEN CASTLE';
+  dexDetailEl.appendChild(dexDetailTitleEl);
+  dexDetailEl.appendChild(dexDetailSubEl);
+  dexLayer.appendChild(dexDetailEl);
+
+  const dexCells = [];
   const dexSlotImgs = [];
+  const dexNumEls = [];
   for (let i = 0; i < 20; i += 1) {
+    const cell = document.createElement('div');
+    cell.className = 'wf-dex-cell';
     const slotImg = document.createElement('img');
     slotImg.src = `${ASSET}/dex/locked.png`;
     slotImg.alt = '';
     slotImg.draggable = false;
     slotImg.className = 'wf-dex-slot';
-    dexGridEl.appendChild(slotImg);
+    const numEl = document.createElement('span');
+    numEl.className = 'wf-dex-num';
+    numEl.textContent = String(i + 1).padStart(2, '0');
+    cell.appendChild(slotImg);
+    cell.appendChild(numEl);
+    cell.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const entry = DEX_CATALOG[i];
+      const unlocked = state.collectedSet.has(entry.num);
+      const numStr = String(entry.num).padStart(2, '0');
+      dexCells.forEach((c, ci) => c.classList.toggle('is-active', ci === i));
+      if (unlocked) {
+        dexDetailTitleEl.textContent = `#${numStr} ${entry.label}`;
+        dexDetailSubEl.textContent = entry.num <= 10 ? 'MEMBER SIGNATURE WEAPON' : entry.num <= 15 ? 'WHITE BEAR ARMY BOSS' : 'MV SECRET STORY PROP';
+      } else {
+        dexDetailTitleEl.textContent = `#${numStr} ??? (LOCKED)`;
+        dexDetailSubEl.textContent = 'MILESTONES / EX-KING DROP';
+      }
+      schedule('dex', () => dexLayer.classList.add('wf-hidden'), 8000);
+    });
+    dexGridEl.appendChild(cell);
+    dexCells.push(cell);
     dexSlotImgs.push(slotImg);
+    dexNumEls.push(numEl);
   }
-  dexLayer.addEventListener('click', () => {
-    if (state.timers.dex) { clearTimeout(state.timers.dex); state.timers.dex = null; }
-    dexLayer.classList.add('wf-hidden');
-  });
 
   // 10. Pre-created '★ NEW DEX ★' First-Time Unlock Celebration Modal (x=96, y=186, w=288, h=78, z-index=70)
   const newDexModal = document.createElement('div');
@@ -690,12 +730,17 @@
   function showDexWallBriefly() {
     popupLayer.classList.add('wf-hidden');
     dexTitleEl.textContent = `MV COLLECTION ${state.collectedSet.size}/20`;
+    dexDetailTitleEl.textContent = 'TAP ICON FOR DETAILS';
+    dexDetailSubEl.textContent = state.collectedSet.size >= 20 ? '★ 20/20 COMPLETE! GOLDEN CASTLE ★' : '20/20 UNLOCKS GOLDEN CASTLE';
     for (let i = 0; i < 20; i += 1) {
       const entry = DEX_CATALOG[i];
-      dexSlotImgs[i].src = state.collectedSet.has(entry.num) ? entry.icon : `${ASSET}/dex/locked.png`;
+      const unlocked = state.collectedSet.has(entry.num);
+      dexSlotImgs[i].src = unlocked ? entry.icon : `${ASSET}/dex/locked.png`;
+      dexNumEls[i].classList.toggle('is-unlocked', unlocked);
+      dexCells[i].classList.remove('is-active');
     }
     dexLayer.classList.remove('wf-hidden');
-    schedule('dex', () => dexLayer.classList.add('wf-hidden'), 5000);
+    schedule('dex', () => dexLayer.classList.add('wf-hidden'), 8000);
   }
 
   // --------------------------------------------------------------------------
@@ -887,7 +932,7 @@
       refreshWatchface();
     }
     showDexWallBriefly();
-    logStatus(`📖 開啟 5×4 金框 MV COLLECTION 圖鑑牆（${state.collectedSet.size}/20，5 秒自動關閉，點擊彈窗可立即關閉）`);
+    logStatus(`📖 開啟 350×310 大圖鑑牆（${state.collectedSet.size}/20，點圖示查看 01–20 說明，8 秒自動關閉）`);
   };
   dexHotspot.addEventListener('click', onDexTap);
   hudBookImg.addEventListener('click', onDexTap);

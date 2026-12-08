@@ -413,7 +413,7 @@ WatchFace({
     const popupWidgets = []
     const popBorder = createWidget(widget.FILL_RECT, { x: px(41), y: px(212), w: px(146), h: px(132), radius: px(8), color: 0x8fa8c8 })
     const popBg = createWidget(widget.FILL_RECT, { x: px(44), y: px(215), w: px(140), h: px(126), radius: px(6), color: 0x000000 })
-    const popWepImg = createWidget(widget.IMG, { x: px(48), y: px(219), src: 'images/weapons/w16_shoko.png' })
+    const popWepImg = createWidget(widget.IMG, { x: px(48), y: px(219), w: px(16), h: px(16), auto_scale: true, src: 'images/weapons/w16_shoko.png' })
     const popHeader = createWidget(widget.TEXT, {
       x: px(68), y: px(218), w: px(112), h: px(18),
       color: 0xfacc15, text_size: px(12), align_h: align.LEFT, align_v: align.CENTER_V,
@@ -530,40 +530,86 @@ WatchFace({
       hasNativeHrv = false
     }
 
-    // 9. Pop-up 5x4 MV DEX Badge Wall (pure black + gold border, 5s auto-hide)
+    // 9. Pop-up 350x310 Big 5x4 MV DEX Badge Wall (x=65, y=85, 01-20 numbers, 44px bottom detail bar, 8s auto-hide)
     const dexWidgets = []
-    const dexBorder = createWidget(widget.FILL_RECT, { x: px(108), y: px(176), w: px(264), h: px(176), radius: px(10), color: 0xfacc15 })
-    const dexBg = createWidget(widget.FILL_RECT, { x: px(111), y: px(179), w: px(258), h: px(170), radius: px(8), color: 0x000000 })
+    const dexBorder = createWidget(widget.FILL_RECT, { x: px(65), y: px(85), w: px(350), h: px(310), radius: px(12), color: 0xffd54f })
+    const dexBg = createWidget(widget.FILL_RECT, { x: px(68), y: px(88), w: px(344), h: px(304), radius: px(10), color: 0x000000 })
     const dexTitle = createWidget(widget.TEXT, {
-      x: px(116), y: px(183), w: px(248), h: px(20),
-      color: 0xfacc15, text_size: px(14), align_h: align.CENTER_H, align_v: align.CENTER_V,
+      x: px(76), y: px(94), w: px(328), h: px(24),
+      color: 0xffd54f, text_size: px(15), align_h: align.CENTER_H, align_v: align.CENTER_V,
       text_style: text_style.NONE, text: 'MV COLLECTION 0/20',
     })
-    dexWidgets.push(dexBorder, dexBg, dexTitle)
+    const dexDetailBg = createWidget(widget.FILL_RECT, { x: px(74), y: px(344), w: px(332), h: px(44), radius: px(6), color: 0x111827 })
+    const dexDetailTitle = createWidget(widget.TEXT, {
+      x: px(82), y: px(347), w: px(316), h: px(19),
+      color: 0xffd54f, text_size: px(13), align_h: align.CENTER_H, align_v: align.CENTER_V,
+      text_style: text_style.ELLIPSIS, text: 'TAP ICON FOR DETAILS',
+    })
+    const dexDetailSub = createWidget(widget.TEXT, {
+      x: px(82), y: px(366), w: px(316), h: px(18),
+      color: 0x94a3b8, text_size: px(11), align_h: align.CENTER_H, align_v: align.CENTER_V,
+      text_style: text_style.ELLIPSIS, text: '20/20 UNLOCKS GOLDEN CASTLE',
+    })
+    dexWidgets.push(dexBorder, dexBg, dexTitle, dexDetailBg, dexDetailTitle, dexDetailSub)
+
     const dexSlots = []
+    const dexNumLabels = []
     for (let i = 0; i < 20; i += 1) {
       const col = i % 5
       const row = Math.floor(i / 5)
-      const ix = 132 + col * 46
-      const iy = 210 + row * 34
-      const img = createWidget(widget.IMG, { x: px(ix), y: px(iy), src: 'images/dex/locked.png' })
+      const cellX = 82 + col * 64
+      const cellY = 124 + row * 54
+      const img = createWidget(widget.IMG, { x: px(cellX + 18), y: px(cellY + 4), w: px(24), h: px(24), src: 'images/dex/locked.png' })
+      const numTxt = createWidget(widget.TEXT, {
+        x: px(cellX), y: px(cellY + 30), w: px(60), h: px(16),
+        color: 0x94a3b8, text_size: px(11), align_h: align.CENTER_H, align_v: align.CENTER_V,
+        text_style: text_style.NONE, text: pad2(i + 1),
+      })
       dexSlots.push(img)
-      dexWidgets.push(img)
+      dexNumLabels.push(numTxt)
+      dexWidgets.push(img, numTxt)
     }
     const setDexVisible = (vis) => {
       for (let i = 0; i < dexWidgets.length; i += 1) safeSetVis(dexWidgets[i], vis)
     }
+    const selectDexSlot = (idx) => {
+      const entry = DEX_CATALOG[idx]
+      const colList = (this._saveState && this._saveState.collected) || []
+      const unlocked = colList.indexOf(entry.id) !== -1
+      const numStr = pad2(entry.num)
+      if (unlocked) {
+        safeSetText(dexDetailTitle, `#${numStr} ${entry.label}`)
+        const kindDesc = entry.kind === 'weapon' ? 'MEMBER SIGNATURE WEAPON' : entry.kind === 'boss' ? 'WHITE BEAR ARMY BOSS' : 'MV SECRET STORY PROP'
+        safeSetText(dexDetailSub, kindDesc)
+      } else {
+        safeSetText(dexDetailTitle, `#${numStr} ??? (LOCKED)`)
+        safeSetText(dexDetailSub, 'MILESTONES / EX-KING DROP')
+      }
+      this.scheduleTimer('dex', () => setDexVisible(false), 8000)
+    }
+    for (let i = 0; i < 20; i += 1) {
+      const idx = i
+      try {
+        dexSlots[idx].addEventListener(event.CLICK_UP, () => selectDexSlot(idx))
+        dexNumLabels[idx].addEventListener(event.CLICK_UP, () => selectDexSlot(idx))
+      } catch (_e) {}
+    }
+    try { dexTitle.addEventListener(event.CLICK_UP, () => setDexVisible(false)) } catch (_e) {}
+
     const showDexWallBriefly = () => {
       setPopupVisible(false)
       const colList = (this._saveState && this._saveState.collected) || []
       safeSetText(dexTitle, `MV COLLECTION ${colList.length}/20`)
+      safeSetText(dexDetailTitle, 'TAP ICON FOR DETAILS')
+      safeSetText(dexDetailSub, colList.length >= 20 ? '★ 20/20 COMPLETE! GOLDEN CASTLE ★' : '20/20 UNLOCKS GOLDEN CASTLE')
       for (let i = 0; i < 20; i += 1) {
         const entry = DEX_CATALOG[i]
         const unlocked = colList.indexOf(entry.id) !== -1
         safeSetSrc(dexSlots[i], unlocked ? `images/${entry.icon}.png` : 'images/dex/locked.png')
+        try { dexNumLabels[i].setProperty(prop.MORE, { color: unlocked ? 0xffd54f : 0x64748b }) } catch (_e) {}
       }
       setDexVisible(true)
-      this.scheduleTimer('dex', () => setDexVisible(false), 5000)
+      this.scheduleTimer('dex', () => setDexVisible(false), 8000)
     }
 
     setPopupVisible(false)
