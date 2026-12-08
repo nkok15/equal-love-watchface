@@ -12,6 +12,7 @@ import {
   syncWatchfaceState,
   resolveMemberOutfit,
   resolveBossAttackReaction,
+  resolveBearBranch,
 } from '../src/game-core.js'
 
 test('10 official members have Class, Crit Shout, compact weapon, and B-RES', () => {
@@ -92,4 +93,16 @@ test('MV 3-outfit auto-dress and Boss counter-attack character reactions', () =>
   assert.equal(resolveBossAttackReaction('kiara', 'counter', { bossHpPct: 20 }).text, 'BARRIER!')
   assert.equal(resolveBossAttackReaction('risa', 'charm', {}).text, 'RESIST!')
   assert.equal(resolveBossAttackReaction('maika', 'sleepy', {}).text, 'ZZZ...')
+})
+
+test('Daily White Bear 4-stage branch system (S1..S5, EX-RAGE, EX-CHARM, KING #10, PEACE)', () => {
+  assert.equal(resolveBearBranch(0, { steps: 1000, hour: 12 }).mode, 'normal')
+  assert.equal(resolveBearBranch(5, { steps: 6500, hour: 14 }).mode, 'rage')
+  assert.equal(resolveBearBranch(5, { steps: 6500, hour: 14 }).critBonus, 1.2)
+  assert.equal(resolveBearBranch(5, { steps: 6500, hour: 23 }).mode, 'charm')
+  assert.equal(resolveBearBranch(5, { steps: 2000, heartRate: 80, hour: 14 }).mode, 'charm')
+  assert.equal(resolveBearBranch(9, { steps: 8000, hour: 14 }).mode, 'king')
+  assert.equal(resolveBearBranch(9, { steps: 8000, hour: 14 }).title, 'KING #10')
+  assert.equal(resolveBearBranch(15, { steps: 10000, hour: 14 }).mode, 'peace')
+  assert.equal(resolveBearBranch(15, { steps: 10000, hour: 14, forceExChallenge: true }).mode, 'rage')
 })

@@ -143,6 +143,8 @@ export function createInitialState(seed, todayKey) {
     chargeUsedSteps: 0,
     bonusBossDamage: 0,
     highestClassRankToday: 1,
+    peaceTreatyTriggeredToday: false,
+    peaceChallengeOverride: false,
     lastActiveDate: todayKey || null,
     currentDaySnapshot: null,
     settled: {},
@@ -397,18 +399,104 @@ export function evaluateMemberSkill(member, ctx = {}) {
  * - Charge crit: 25%..35% of Boss HP (625..875) * SCORE combat buff
  * - EX Mode + 10 charge stacks: White Bear Cannon Beam!
  */
+/**
+ * Daily White Bear Defeated Branch System (resets at 00:00):
+ * - 1..5 (S1..S5): Main 5 bosses (#11..#15)
+ * - 6..9 / EX:
+ *   - Late night (22:00-05:00) OR (steps < 6000 && hr < 100) -> EX-CHARM (#D580FF, counter triggers CHARM WAVE!)
+ *   - steps >= 6000 OR hr >= 100 -> EX-RAGE (#FF5252, player crit +20%)
+ * - Multiple of 10 (#10, #20...): EX-KING (#FFD54F, KING #10; defeat guarantees 1 uncollected DEX)
+ * - >= 15 defeated (unless forceExChallenge): PEACE (#FF7EB3, no counter-attack, tap pets bear for +LOVE)
+ */
+export function resolveBearBranch(defeatedBosses = 0, ctx = {}) {
+  const defeated = Math.max(0, Math.floor(Number(defeatedBosses) || 0))
+  const currentNum = defeated + 1
+  const steps = Number(ctx.steps) || 0
+  const hr = Number(ctx.heartRate) || 0
+  const hour = typeof ctx.hour === 'number' ? ctx.hour : 12
+  const forceEx = Boolean(ctx.forceExChallenge)
+
+  if (defeated >= 15 && !forceEx) {
+    return {
+      mode: 'peace',
+      currentNum,
+      title: 'PEACE ♥',
+      hudTag: `♥${defeated}`,
+      borderColor: 0xff7eb3,
+      critBonus: 1.0,
+      counterType: null,
+      isKing: false,
+      isPeace: true,
+    }
+  }
+  if (currentNum >= 10 && currentNum % 10 === 0) {
+    return {
+      mode: 'king',
+      currentNum,
+      title: `KING #${currentNum}`,
+      hudTag: `K${currentNum}`,
+      borderColor: 0xffd54f,
+      critBonus: 1.0,
+      counterType: 'counter',
+      isKing: true,
+      isPeace: false,
+    }
+  }
+  if (currentNum > NORMAL_BOSS_COUNT) {
+    const isLateNight = hour >= 22 || hour < 5
+    const isRage = !isLateNight && (steps >= 6000 || hr >= 100)
+    if (isRage) {
+      return {
+        mode: 'rage',
+        currentNum,
+        title: `EX-RAGE #${currentNum}`,
+        hudTag: `#${currentNum}`,
+        borderColor: 0xff5252,
+        critBonus: 1.2,
+        counterType: 'counter',
+        isKing: false,
+        isPeace: false,
+      }
+    }
+    return {
+      mode: 'charm',
+      currentNum,
+      title: `EX-CHARM #${currentNum}`,
+      hudTag: `#${currentNum}`,
+      borderColor: 0xd580ff,
+      critBonus: 1.0,
+      counterType: 'charm',
+      isKing: false,
+      isPeace: false,
+    }
+  }
+  return {
+    mode: 'normal',
+    currentNum,
+    title: 'HP',
+    hudTag: `S${currentNum}`,
+    borderColor: 0xb4b0d4,
+    critBonus: 1.0,
+    counterType: 'counter',
+    isKing: false,
+    isPeace: false,
+  }
+}
+
 export function computeTapAttackDamage(member, ctx = {}, chargeStacks = 0, isExMode = false) {
   const live = computeMemberLiveStats(member, ctx)
   const skill = evaluateMemberSkill(member, ctx)
   const buff = computeCombatBuff(Number(ctx.todayScore) || 0, ctx.bioCharge)
+  const branch = resolveBearBranch(ctx.defeatedBosses || 0, ctx)
 
   const atkFactor = clamp((live.atk.total - 150) / 1150, 0, 1)
-  const isCannon = isExMode && chargeStacks >= MAX_CHARGE_STACKS
+  const isCannon = (isExMode || branch.isKing) && chargeStacks >= MAX_CHARGE_STACKS
   const isCrit = chargeStacks > 0
 
   let pct = isCannon ? 0.55 : isCrit ? (0.25 + atkFactor * 0.10) : (0.08 + atkFactor * 0.04)
   pct *= buff.atkMult
   if (skill.mult > 1.0) pct *= skill.mult
+  if (isCrit && branch.critBonus > 1.0) pct *= branch.critBonus
 
   const damage = Math.max(200, Math.round(METERS_PER_BOSS * pct))
   return {
@@ -426,6 +514,11 @@ export function applyMilestoneDexDrops(state, todayKey, metrics, defeatedBosses)
   if ((metrics.sleepScore || 0) >= 85) milestones.push('ms_85_sleep')
   if ((metrics.paiToday || 0) >= 100) milestones.push('ms_100_pai')
   if (defeatedBosses >= 3) milestones.push('ms_3_boss')
+  // Every EX-KING defeated (#10, #20, ...) guarantees 1 uncollected DEX item!
+  const kingsDefeated = Math.floor((defeatedBosses || 0) / 10)
+  for (let k = 1; k <= kingsDefeated; k += 1) {
+    milestones.push(`ms_king_${k * 10}`)
+  }
 
   let next = state
   let newlyUnlocked = null
@@ -510,9 +603,16 @@ export function syncWatchfaceState(state, todayKey, todayMetrics) {
       const snap = next.currentDaySnapshot && next.currentDaySnapshot.dateKey === dayKey ? next.currentDaySnapshot : null
       next = settleSingleDay(next, dayKey, snap)
     }
-    // Midnight 00:00 reset: reset today's defeated white bears, Boss HP (100%), step charge, and daily Class rank;
+    // Midnight 00:00 reset: reset today's defeated white bears, Boss HP (100%), step charge, daily Class rank, and peace flags;
     // DEX collected & member/autoDeploy settings are permanently preserved!
-    next = { ...next, chargeUsedSteps: 0, bonusBossDamage: 0, highestClassRankToday: 1 }
+    next = {
+      ...next,
+      chargeUsedSteps: 0,
+      bonusBossDamage: 0,
+      highestClassRankToday: 1,
+      peaceTreatyTriggeredToday: false,
+      peaceChallengeOverride: false,
+    }
   }
 
   const m = todayMetrics || {}
@@ -544,6 +644,17 @@ export function syncWatchfaceState(state, todayKey, todayMetrics) {
     classUpRank = classRank
     next = { ...next, highestClassRankToday: classRank.rank }
   }
+  let peaceTreatyJustTriggered = false
+  if (adventure.defeatedBosses >= 15 && !next.peaceTreatyTriggeredToday) {
+    peaceTreatyJustTriggered = true
+    next = { ...next, peaceTreatyTriggeredToday: true }
+  }
+  const bearBranch = resolveBearBranch(adventure.defeatedBosses, {
+    steps: m.steps,
+    heartRate: m.heartRate,
+    hour: typeof m.hour === 'number' ? m.hour : 12,
+    forceExChallenge: Boolean(next.peaceChallengeOverride),
+  })
 
   return {
     state: next,
@@ -553,6 +664,8 @@ export function syncWatchfaceState(state, todayKey, todayMetrics) {
     newlyUnlockedDex: msRes.newlyUnlocked,
     classRank,
     classUpRank,
+    bearBranch,
+    peaceTreatyJustTriggered,
     chargeStacks,
     endingUnlocked,
     levelInfo: computeLevelFromXp(next.xp),

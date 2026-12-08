@@ -130,6 +130,10 @@
     defeatedBosses: 3,
     stageNum: 4,
     isExMode: false,
+    forceLateNightCharm: false,
+    peaceChallengeOverride: false,
+    peaceTreatyTriggeredToday: false,
+    lastHpBoxClickMs: 0,
     highestClassRankToday: 3,
     collectedSet: new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
     pendingEndingBg: false,
@@ -171,6 +175,26 @@
       return { rank: 2, tag: 'Lv.2', color: '#69f0ae', mult: 1.15, isGoldDmg: false };
     }
     return { rank: 1, tag: 'Lv.1', color: '#7cc4ff', mult: 1.0, isGoldDmg: false };
+  }
+
+  function resolveBearBranch() {
+    const defeated = state.defeatedBosses;
+    const currentNum = defeated + 1;
+    if (defeated >= 15 && !state.peaceChallengeOverride) {
+      return { mode: 'peace', currentNum, title: 'PEACE ♥', hudTag: `♥${defeated}`, borderHex: '#ff7eb3', critBonus: 1.0, counterType: null, isKing: false, isPeace: true };
+    }
+    if (currentNum >= 10 && currentNum % 10 === 0) {
+      return { mode: 'king', currentNum, title: `KING #${currentNum}`, hudTag: `K${currentNum}`, borderHex: '#ffd54f', critBonus: 1.0, counterType: 'counter', isKing: true, isPeace: false };
+    }
+    if (currentNum > 5) {
+      const isLateNight = state.forceLateNightCharm || state.scene === 'night';
+      const isRage = !isLateNight && (state.steps >= 6000 || state.hr >= 100);
+      if (isRage) {
+        return { mode: 'rage', currentNum, title: `EX-RAGE #${currentNum}`, hudTag: `#${currentNum}`, borderHex: '#ff5252', critBonus: 1.2, counterType: 'counter', isKing: false, isPeace: false };
+      }
+      return { mode: 'charm', currentNum, title: `EX-CHARM #${currentNum}`, hudTag: `#${currentNum}`, borderHex: '#d580ff', critBonus: 1.0, counterType: 'charm', isKing: false, isPeace: false };
+    }
+    return { mode: 'normal', currentNum, title: 'HP', hudTag: `S${currentNum}`, borderHex: '#b4b0d4', critBonus: 1.0, counterType: 'counter', isKing: false, isPeace: false };
   }
 
   // --------------------------------------------------------------------------
@@ -302,8 +326,10 @@
   const memberReactEl = elText(wfRoot, 162, 218, 140, 22, 15, '#f472b6', 'center', '');
   memberReactEl.classList.add('wf-hidden');
 
-  // 6. Right BOSS HP Panel (10 discrete pink blocks) + 64x72 White Bear Boss
-  const bossStatusEl = elText(wfRoot, 294, 216, 140, 20, 14, '#ffffff', 'center', 'HP 100% x5', true);
+  // 6. Right BOSS HP Panel (Dynamic Branch Border + 10 discrete pink blocks) + 64x72 White Bear Boss
+  const bossHpBorderEl = elBox(wfRoot, 288, 212, 148, 48, 6, '#b4b0d4', true);
+  const bossHpInnerEl = elBox(wfRoot, 291, 215, 142, 42, 4, '#000000', true);
+  const bossStatusEl = elText(wfRoot, 292, 216, 140, 20, 13, '#ffffff', 'center', 'HP 100% x5', true);
   const bossHpBar = createDiscreteBarDOM(wfRoot, 296, 242, 10, 11, 10, 2, '#f472b6', '#3b1838', true);
   const bossImg = elImg(wfRoot, `${ASSET}/boss/bear_0.png`, BOSS_BASE_X, 268, 64, 72, true);
   const bossHitImg = elImg(wfRoot, `${ASSET}/boss/bear_hit.png`, BOSS_BASE_X, 268, 64, 72);
@@ -611,17 +637,30 @@
       statRows[sd.key].bar.setFilled(dots);
     });
 
-    // Boss HP Panel
-    const chargeLabel = state.chargeStacks > 0 ? ` x${state.chargeStacks}` : '';
-    bossStatusEl.textContent = `${state.isExMode ? 'EX ' : ''}HP ${state.bossHp}%${chargeLabel}`;
-    const hpBlocks = state.bossHp <= 0 ? 0 : Math.max(1, Math.ceil(state.bossHp / 10));
-    bossHpBar.setFilled(hpBlocks);
+    // Boss HP Panel + 4-Stage Branch Visuals
+    const br = resolveBearBranch();
+    bossHpBorderEl.style.backgroundColor = br.borderHex;
+    const bearBranchBadge = document.getElementById('bearBranchBadge');
+    if (bearBranchBadge) {
+      bearBranchBadge.textContent = br.mode === 'normal' ? `${br.hudTag} 主線` : br.title;
+      bearBranchBadge.style.color = br.borderHex;
+    }
+    if (br.isPeace) {
+      bossStatusEl.textContent = 'PEACE ♥';
+      bossHpBar.setFilled(10);
+    } else {
+      const chargeLabel = state.chargeStacks > 0 ? ` x${state.chargeStacks}` : '';
+      const hpHead = br.mode === 'normal' ? `HP ${state.bossHp}%` : `${br.title} ${state.bossHp}%`;
+      bossStatusEl.textContent = `${hpHead}${chargeLabel}`;
+      const hpBlocks = state.bossHp <= 0 ? 0 : Math.max(1, Math.ceil(state.bossHp / 10));
+      bossHpBar.setFilled(hpBlocks);
+    }
 
     // Bottom HUD & Carriage
     const stepBlocks = Math.min(10, Math.floor(state.steps / 1000));
     const stepPct = Math.min(100, Math.round((state.steps / 10000) * 100));
     hudStepEl.textContent = `${state.steps}`;
-    hudStageEl.textContent = state.isExMode ? `#${state.stageNum}` : `S${state.stageNum}`;
+    hudStageEl.textContent = br.hudTag;
     hudDexEl.textContent = `${state.collectedSet.size}/20`;
     stepBar.setFilled(stepBlocks);
     stepPctEl.textContent = `${stepPct}%`;
@@ -672,6 +711,21 @@
       return;
     }
     const m = getDisplayedMember();
+    const br = resolveBearBranch();
+
+    // PEACE Mode: pet White Bear for pink hearts & +LOVE (no damage, no counter-attack!)
+    if (br.isPeace && mode !== 'cannon') {
+      hitVfxImg.src = `${ASSET}/vfx/bear_charm.png`;
+      hitVfxImg.classList.remove('wf-hidden');
+      schedule('vfx', () => hitVfxImg.classList.add('wf-hidden'), 500);
+      floatDmgEl.style.color = '#ff7eb3';
+      floatDmgEl.textContent = '+LOVE ♥';
+      floatDmgEl.classList.remove('wf-hidden');
+      schedule('dmg', () => floatDmgEl.classList.add('wf-hidden'), 800);
+      logStatus('💖 PEACE 模式：摸摸白熊頭冒出粉紅愛心 (+LOVE ♥)！雙擊血條框可切回 EX 挑戰。');
+      return;
+    }
+
     const isCannon = mode === 'cannon';
     const isCrit = mode === 'crit' || (mode === 'normal' && state.chargeStacks > 0);
 
@@ -699,12 +753,13 @@
       state.bossHp = Math.max(0, state.bossHp - 55);
       logStatus(`💥 ${m.name} 發射 EX 白熊大砲光束！造成巨額傷害 -${dmg}！`);
     } else if (isCrit) {
-      dmg = Math.round(520 * rankInfo.mult);
+      dmg = Math.round(520 * rankInfo.mult * br.critBonus);
       if (state.chargeStacks > 0) state.chargeStacks -= 1;
       floatDmgEl.textContent = `-${dmg} CRIT!`;
       flashBannerTemp(`★ ${m.critShout} ★`, '#facc15', 800);
       state.bossHp = Math.max(0, state.bossHp - 25);
-      logStatus(`⚡ ${m.name} 消耗步數充能爆擊（${rankInfo.tag} ×${rankInfo.mult.toFixed(2)}）！喊出「${m.critShout}」(-${dmg} CRIT!)`);
+      const rageNote = br.mode === 'rage' ? ' +20% RAGE' : '';
+      logStatus(`⚡ ${m.name} 消耗步數充能爆擊（${rankInfo.tag} ×${rankInfo.mult.toFixed(2)}${rageNote}）！喊出「${m.critShout}」(-${dmg} CRIT!)`);
     } else {
       floatDmgEl.textContent = rankInfo.isGoldDmg ? `★-${dmg}` : `-${dmg}`;
       state.bossHp = Math.max(0, state.bossHp - 10);
@@ -714,12 +769,27 @@
     schedule('dmg', () => floatDmgEl.classList.add('wf-hidden'), 800);
 
     if (state.bossHp <= 0) {
+      const wasKing = br.isKing;
       state.defeatedBosses += 1;
       state.stageNum += 1;
       if (state.defeatedBosses >= 5) state.isExMode = true;
       state.bossHp = 100;
       state.chargeStacks = 5;
-      logStatus(`🎉 成功打倒白熊（今日第 ${state.defeatedBosses} 隻）！推進至下一關 ${state.isExMode ? '#' : 'S'}${state.stageNum}！`);
+      if (wasKing) {
+        const remaining = DEX_CATALOG.filter((d) => !state.collectedSet.has(d.num));
+        if (remaining.length > 0) {
+          const picked = remaining[0];
+          state.collectedSet.add(picked.num);
+          showNewDexCelebration(picked, state.collectedSet.size >= 20);
+        }
+      }
+      if (state.defeatedBosses >= 15 && !state.peaceTreatyTriggeredToday) {
+        state.peaceTreatyTriggeredToday = true;
+        flashBannerTemp('★ PEACE TREATY! ★', '#ffd54f', 2000);
+        logStatus('🕊️ 單日擊倒達 15 隻！觸發隱藏和平分支 ★ PEACE TREATY! ★');
+      } else {
+        logStatus(`🎉 成功打倒白熊（今日第 ${state.defeatedBosses} 隻）！${wasKing ? '👑 擊破 EX-KING 保底解鎖新圖鑑！' : ''}`);
+      }
     }
     refreshWatchface();
   }
@@ -824,9 +894,25 @@
   hudDexEl.addEventListener('click', onDexTap);
 
   const onBossTap = () => triggerAttack('normal');
+  const onHpBoxTap = () => {
+    if (state.lowBattery) return;
+    const now = Date.now();
+    if (state.defeatedBosses >= 15 && now - state.lastHpBoxClickMs <= 650) {
+      state.lastHpBoxClickMs = 0;
+      state.peaceChallengeOverride = !state.peaceChallengeOverride;
+      flashBannerTemp(state.peaceChallengeOverride ? 'EX CHALLENGE RESUMED!' : '★ PEACE MODE ON ★', state.peaceChallengeOverride ? '#ff5252' : '#ff7eb3', 1500);
+      refreshWatchface();
+      logStatus(state.peaceChallengeOverride ? '🔥 雙擊血條框：已切換回 EX 無限挑戰模式！' : '💖 雙擊血條框：已切回 PEACE 和平摸頭模式！');
+      return;
+    }
+    state.lastHpBoxClickMs = now;
+    onBossTap();
+  };
   bossImg.addEventListener('click', onBossTap);
-  bossStatusEl.addEventListener('click', onBossTap);
-  bossHpBar.blocks.forEach((b) => b.addEventListener('click', onBossTap));
+  bossHpBorderEl.addEventListener('click', onHpBoxTap);
+  bossHpInnerEl.addEventListener('click', onHpBoxTap);
+  bossStatusEl.addEventListener('click', onHpBoxTap);
+  bossHpBar.blocks.forEach((b) => b.addEventListener('click', onHpBoxTap));
 
   aodLayer.addEventListener('click', () => {
     state.aodMode = false;
@@ -920,6 +1006,41 @@
       state.stageNum = p.stage;
       stepsSlider.value = String(p.steps);
       stepsReadout.textContent = `${p.steps.toLocaleString()} / 10,000`;
+      refreshWatchface();
+    });
+  });
+
+  // 4-Stage Daily White Bear Branch Quick-Switch Buttons
+  document.querySelectorAll('#bearBranchButtons button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.aodMode = false;
+      state.lowBattery = false;
+      document.getElementById('btnAod').classList.remove('is-active');
+      btnLowBat.classList.remove('is-active');
+      document.querySelectorAll('#bearBranchButtons button').forEach((b) => b.classList.toggle('is-active', b === btn));
+      const brKey = btn.dataset.branch;
+      state.peaceChallengeOverride = false;
+      state.forceLateNightCharm = false;
+      state.bossHp = 100;
+      if (brKey === 's1') {
+        state.defeatedBosses = 0; state.isExMode = false;
+        logStatus('🐻 切換至主線 S1（1～5 隻標準白熊）');
+      } else if (brKey === 'rage') {
+        state.defeatedBosses = 5; state.isExMode = true; state.steps = Math.max(state.steps, 6500);
+        stepsSlider.value = String(state.steps); stepsReadout.textContent = `${state.steps.toLocaleString()} / 10,000`;
+        if (state.scene === 'night') { state.scene = 'day'; document.querySelectorAll('#sceneButtons button').forEach((b) => b.classList.toggle('is-active', b.dataset.scene === 'day')); }
+        logStatus('🔥 切換至 #6 EX-RAGE 狂暴分支（紅粉框 #FF5252，爆擊傷害 +20%！）');
+      } else if (brKey === 'charm') {
+        state.defeatedBosses = 5; state.isExMode = true; state.forceLateNightCharm = true;
+        logStatus('💜 切換至 #6 EX-CHARM 魅惑分支（紫粉框 #D580FF，反擊觸發 CHARM WAVE!）');
+      } else if (brKey === 'king') {
+        state.defeatedBosses = 9; state.isExMode = true; state.chargeStacks = 10;
+        logStatus('👑 切換至 #10 EX-KING 決戰（亮金框 #FFD54F，擊破保底解鎖新 DEX！）');
+      } else if (brKey === 'peace') {
+        state.defeatedBosses = 15; state.isExMode = true; state.peaceTreatyTriggeredToday = true;
+        flashBannerTemp('★ PEACE TREATY! ★', '#ffd54f', 2000);
+        logStatus('🕊️ 切換至 #15 PEACE 隱藏和平分支！點白熊改為摸頭 +LOVE ♥，雙擊血條框可切回 EX 挑戰。');
+      }
       refreshWatchface();
     });
   });

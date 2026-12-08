@@ -189,6 +189,8 @@ WatchFace({
     this._lastResumeEventMs = 0
     this._lastCharTapMs = 0
     this._lastMemberCardTapMs = 0
+    this._lastHpBoxTapMs = 0
+    this._lastBearBranch = null
     this._saveState = null
     this._lastSaveUtc = 0
     this._currentBg = null
@@ -375,10 +377,16 @@ WatchFace({
     safeSetVis(memberHitVfx, false)
     safeSetVis(memberReactText, false)
 
-    // 6. Right BOSS HP Panel: 10 DISCRETE PINK PIXEL BLOCKS (no FILL_RECT w mutation!)
+    // 6. Right BOSS HP Panel: Dynamic Branch Border (#B4B0D4 / #FF5252 / #D580FF / #FFD54F / #FF7EB3) + 10 Pink Blocks
+    const bossHpBorder = createWidget(widget.FILL_RECT, {
+      x: px(288), y: px(212), w: px(148), h: px(48), radius: px(6), color: 0xb4b0d4,
+    })
+    const bossHpInner = createWidget(widget.FILL_RECT, {
+      x: px(291), y: px(215), w: px(142), h: px(42), radius: px(4), color: 0x000000,
+    })
     const bossStatusText = createWidget(widget.TEXT, {
-      x: px(294), y: px(216), w: px(140), h: px(20),
-      color: 0xffffff, text_size: px(14), align_h: align.CENTER_H, align_v: align.CENTER_V,
+      x: px(292), y: px(216), w: px(140), h: px(20),
+      color: 0xffffff, text_size: px(13), align_h: align.CENTER_H, align_v: align.CENTER_V,
       text_style: text_style.ELLIPSIS, text: 'HP 100%',
     })
     const bossHpBar = createDiscreteBar(296, 242, 10, 11, 10, 2, 0xf472b6, 0x3b1838)
@@ -783,6 +791,7 @@ WatchFace({
       if (hrSensor) { try { const h = hrSensor.getLast(); if (typeof h === 'number' && h > 0) { metrics.heartRate = h; hrVal = h } } catch (_e) {} }
 
       const prevDate = this._saveState.lastActiveDate
+      metrics.hour = hour
       const synced = syncWatchfaceState(this._saveState, todayKey, metrics)
       this._saveState = synced.state
       persistIfNeeded(forceSave || prevDate !== todayKey)
@@ -824,6 +833,7 @@ WatchFace({
       this._lastMember = m
       this._lastChargeStacks = synced.chargeStacks
       this._lastIsExMode = synced.adventure.isExMode
+      this._lastBearBranch = synced.bearBranch
 
       // Right MEMBER Card
       safeSetText(memberCodeWidget, `${this._saveState.autoDeploy ? 'AUTO ' : 'MEMBER '}${m.code}`)
@@ -842,6 +852,8 @@ WatchFace({
           bannerBorder.setProperty(prop.MORE, { color: 0x475569 })
           skillBanner.setProperty(prop.MORE, { color: 0x94a3b8, text_size: px(14) })
         } catch (_e) {}
+      } else if (synced.peaceTreatyJustTriggered) {
+        flashBannerTemp('★ PEACE TREATY! ★', 0xffd54f, 2000)
       } else if (synced.classUpRank) {
         const upTxt = synced.classUpRank.rank === 5 ? '★ CLASS MAX! ★' : `★ CLASS UP! ${synced.classUpRank.tag} ★`
         flashBannerTemp(upTxt, 0xffd54f, 1500)
@@ -888,17 +900,24 @@ WatchFace({
         buffWidget.setProperty(prop.MORE, { color: buffCol })
       } catch (_e) {}
 
-      // Right BOSS HP 10-Block Pink Pixel Bar (100% instant redraw on T-Rex 3 Pro!)
+      // Right BOSS HP 10-Block Pink Pixel Bar + 4-Stage Branch Border Color
       const adv = synced.adventure
-      const chargeLabel = synced.chargeStacks > 0 ? ` x${synced.chargeStacks}` : ''
-      safeSetText(bossStatusText, `${adv.isExMode ? 'EX ' : ''}HP ${adv.bossHpPct}%${chargeLabel}`)
-      const hpBlocks = adv.bossHpPct <= 0 ? 0 : Math.max(1, Math.ceil(adv.bossHpPct / 10))
-      bossHpBar.setFilled(hpBlocks)
+      const br = synced.bearBranch
+      try { bossHpBorder.setProperty(prop.MORE, { color: br.borderColor }) } catch (_e) {}
+      if (br.isPeace) {
+        safeSetText(bossStatusText, 'PEACE ♥')
+        bossHpBar.setFilled(10)
+      } else {
+        const chargeLabel = synced.chargeStacks > 0 ? ` x${synced.chargeStacks}` : ''
+        const hpHead = br.mode === 'normal' ? `HP ${adv.bossHpPct}%` : `${br.title} ${adv.bossHpPct}%`
+        safeSetText(bossStatusText, `${hpHead}${chargeLabel}`)
+        const hpBlocks = adv.bossHpPct <= 0 ? 0 : Math.max(1, Math.ceil(adv.bossHpPct / 10))
+        bossHpBar.setFilled(hpBlocks)
+      }
 
-      // Bottom HUD Row 1: Tri-Color Exact Steps | Bear Stage (S1..S5 or #1..#N) | DEX x/20
+      // Bottom HUD Row 1: Tri-Color Exact Steps | Bear Stage (S1..S5 / #6.. / K10 / ♥15) | DEX x/20
       safeSetText(hudStepNumWidget, `${stepNum}`)
-      const stageLabel = adv.isExMode ? `#${adv.exKills + 1}` : `S${adv.defeatedBosses + 1}`
-      safeSetText(hudStageWidget, stageLabel)
+      safeSetText(hudStageWidget, br.hudTag)
       safeSetText(hudDexWidget, `${synced.collectionSummary.uniqueCount}/20`)
       const stepBlocks = Math.min(10, Math.floor(stepNum / 1000))
       const stepPct = Math.min(100, Math.round((stepNum / STEP_GOAL) * 100))
@@ -984,10 +1003,28 @@ WatchFace({
       hudDexWidget.addEventListener(event.CLICK_UP, showDexWallBriefly)
     } catch (_e) {}
 
-    // Right Half Boss + HP Box Merged Hitbox -> Lunge +28px, 10-block HP shrink, Crit Shout, Bear Cannon!
+    // Right Half Boss + HP Box Merged Hitbox -> Battle or PEACE Pet (+LOVE) + Double-Tap HP Box Toggle!
     try {
       const onBossTap = () => {
         if (!this._lastMember || this._lowBatteryMode) return
+        const br = this._lastBearBranch || { mode: 'normal', isPeace: false, counterType: 'counter' }
+
+        // PEACE Mode: pet White Bear for pink hearts & +LOVE (no damage, no counter-attack!)
+        if (br.isPeace) {
+          safeSetSrc(vfxImg, 'images/vfx/bear_charm.png')
+          safeSetVis(vfxImg, true)
+          this.scheduleTimer('vfx', () => safeSetVis(vfxImg, false), 500)
+          try { floatDmgText.setProperty(prop.MORE, { color: 0xff7eb3 }) } catch (_e) {}
+          safeSetText(floatDmgText, '+LOVE ♥')
+          safeSetVis(floatDmgText, true)
+          this.scheduleTimer('dmg', () => safeSetVis(floatDmgText, false), 800)
+          if (vibrator) {
+            try { vibrator.start() } catch (_e) {}
+            this.scheduleTimer('vibTap', () => { try { vibrator.stop() } catch (_e2) {} }, 20)
+          }
+          return
+        }
+
         const hit = computeTapAttackDamage(
           this._lastMember,
           this._lastSkillCtx || {},
@@ -1036,18 +1073,35 @@ WatchFace({
         // Immediately redraw 10-block pink HP bar + HP xx% text!
         refreshAll(false, false)
 
-        // White Bear Battle Counter-Attack: every 4th tap or enraged (HP <= 25%)!
+        // White Bear Battle Counter-Attack: EX-CHARM triggers CHARM WAVE!, PEACE never counters!
         this._tapCount += 1
         const enraged = this._lastSkillCtx && this._lastSkillCtx.bossHpPct <= 25
-        if (this._tapCount % 4 === 0 || (enraged && this._tapCount % 2 === 0)) {
-          this.scheduleTimer('counterDelay', () => triggerBearAttack('counter'), 260)
+        if (br.counterType && (this._tapCount % 4 === 0 || (enraged && this._tapCount % 2 === 0))) {
+          this.scheduleTimer('counterDelay', () => triggerBearAttack(br.counterType), 260)
         }
       }
+      const onHpBoxTap = () => {
+        if (this._lowBatteryMode) return
+        const now = Date.now()
+        const defeated = (this._lastSkillCtx && this._lastSkillCtx.defeatedBosses) || 0
+        if (defeated >= 15 && now - this._lastHpBoxTapMs <= 650) {
+          this._lastHpBoxTapMs = 0
+          const nextOverride = !this._saveState.peaceChallengeOverride
+          this._saveState = { ...this._saveState, peaceChallengeOverride: nextOverride }
+          flashBannerTemp(nextOverride ? 'EX CHALLENGE RESUMED!' : '★ PEACE MODE ON ★', nextOverride ? 0xff5252 : 0xff7eb3, 1500)
+          refreshAll(false, true)
+          return
+        }
+        this._lastHpBoxTapMs = now
+        onBossTap()
+      }
       this._bossAnim.addEventListener(event.CLICK_UP, onBossTap)
-      bossStatusText.addEventListener(event.CLICK_UP, onBossTap)
+      bossHpBorder.addEventListener(event.CLICK_UP, onHpBoxTap)
+      bossHpInner.addEventListener(event.CLICK_UP, onHpBoxTap)
+      bossStatusText.addEventListener(event.CLICK_UP, onHpBoxTap)
       for (let i = 0; i < bossHpBar.tracks.length; i += 1) {
-        bossHpBar.tracks[i].addEventListener(event.CLICK_UP, onBossTap)
-        bossHpBar.fills[i].addEventListener(event.CLICK_UP, onBossTap)
+        bossHpBar.tracks[i].addEventListener(event.CLICK_UP, onHpBoxTap)
+        bossHpBar.fills[i].addEventListener(event.CLICK_UP, onHpBoxTap)
       }
     } catch (_e) {}
 
