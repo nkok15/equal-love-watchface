@@ -131,6 +131,7 @@
     stageNum: 4,
     isExMode: false,
     forceLateNightCharm: false,
+    milestone10kTriggered: false,
     peaceChallengeOverride: false,
     peaceTreatyTriggeredToday: false,
     lastHpBoxClickMs: 0,
@@ -1017,10 +1018,35 @@
     state.steps = Number(stepsSlider.value);
     stepsReadout.textContent = `${state.steps.toLocaleString()} / 10,000`;
     state.score = Math.min(100, Math.round(45 + (state.steps / 10000) * 50));
-    refreshWatchface();
-    if (state.steps >= 10000) {
-      logStatus('🎉 今日達成 10,000 步！城牆迷你白熊馬車抵達終點並亮起金色星光！');
+
+    if (state.steps < 10000) {
+      // Allow visitor to drag below 10k and back to 10k to replay the 4-part celebration!
+      state.milestone10kTriggered = false;
+      refreshWatchface();
+      return;
     }
+
+    if (state.steps >= 10000 && !state.milestone10kTriggered) {
+      state.milestone10kTriggered = true;
+      if (!state.lowBattery) {
+        // 1. Auto-dress MV black-trimmed stage outfit
+        state.outfit = 'stage';
+        syncOutfitButtons();
+        // 2. Gold banner celebration for 2s
+        flashBannerTemp('★ 10,000 STEPS! ★', '#ffd54f', 2000);
+        // 3. Guaranteed DEX #16 (WHITE FLAG) unlock at +2.2s if uncollected!
+        const has16 = state.collectedSet.has(16);
+        if (!has16) {
+          state.collectedSet.add(16);
+          const isComp = state.collectedSet.size >= 20;
+          schedule('dex16Delay', () => showNewDexCelebration(DEX_CATALOG[15], isComp), 2200);
+          logStatus('🎉 達成 10,000 步！換裝打歌服＋白熊馬車終點金星＋2.2 秒後解鎖 #16 WHITE FLAG！');
+        } else {
+          logStatus('🎉 達成 10,000 步！換裝華麗打歌服＋白熊馬車終點亮起金色星光！');
+        }
+      }
+    }
+    refreshWatchface();
   });
 
   // 5-Tier Class Quick-Switch Console Buttons (triggers CLASS UP! flash when jumping up!)

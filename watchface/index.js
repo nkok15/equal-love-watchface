@@ -855,10 +855,14 @@ WatchFace({
       metrics.hour = hour
       const synced = syncWatchfaceState(this._saveState, todayKey, metrics)
       this._saveState = synced.state
-      persistIfNeeded(forceSave || prevDate !== todayKey)
+      // Immediately persist on 10k milestone (before any delayed timer) so #16 & flag are never lost on PAUSE!
+      persistIfNeeded(forceSave || prevDate !== todayKey || synced.milestone10kJustTriggered)
+      if (synced.milestone10kJustTriggered) {
+        this._manualOutfit = null // auto-dress MV black-trimmed stage outfit for 10,000-step celebration!
+      }
 
       // Ending golden castle background at DEX 20/20 (deferred while 20/20 celebration modal is playing)
-      const deferEnding = Boolean(synced.newlyUnlockedDex && synced.endingUnlocked) || this._pendingEndingBg
+      const deferEnding = Boolean((synced.newlyUnlockedDex || synced.milestone10kDex16) && synced.endingUnlocked) || this._pendingEndingBg
       const wantBg = (synced.endingUnlocked && !deferEnding)
         ? 'images/bg/stage_ending.png'
         : (hour >= 18 || hour < 6 ? 'images/bg/stage_night.png' : 'images/bg/stage_day.png')
@@ -902,8 +906,19 @@ WatchFace({
       try { memberNameWidget.setProperty(prop.MORE, { color: m.color }) } catch (_e) {}
       safeSetSrc(itemWidget, `images/items/bg_${m.id}.png`)
 
-      // Milestone NEW DEX! celebration modal & 5-Tier Class Banner / CLASS UP! flash
-      if (synced.newlyUnlockedDex) {
+      // Milestone 10,000-Step 4-Part Celebration / NEW DEX / PEACE / CLASS UP!
+      if (synced.milestone10kJustTriggered && !this._lowBatteryMode) {
+        flashBannerTemp('★ 10,000 STEPS! ★', 0xffd54f, 2000)
+        if (vibrator) {
+          try { vibrator.start() } catch (_e) {}
+          this.scheduleTimer('vib10k', () => { try { vibrator.stop() } catch (_e2) {} }, 45)
+        }
+        if (synced.milestone10kDex16) {
+          const d16 = synced.milestone10kDex16
+          const isComp = synced.endingUnlocked
+          this.scheduleTimer('dex16Delay', () => showNewDexCelebration(d16, isComp), 2200)
+        }
+      } else if (synced.newlyUnlockedDex) {
         showNewDexCelebration(synced.newlyUnlockedDex, synced.endingUnlocked)
       }
       if (this._lowBatteryMode) {
@@ -913,6 +928,8 @@ WatchFace({
           bannerBorder.setProperty(prop.MORE, { color: 0x475569 })
           skillBanner.setProperty(prop.MORE, { color: 0x94a3b8, text_size: px(14) })
         } catch (_e) {}
+      } else if (synced.milestone10kJustTriggered) {
+        // Banner already showing '★ 10,000 STEPS! ★' for 2s
       } else if (synced.peaceTreatyJustTriggered) {
         flashBannerTemp('★ PEACE TREATY! ★', 0xffd54f, 2000)
       } else if (synced.classUpRank) {

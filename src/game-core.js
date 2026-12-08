@@ -143,6 +143,7 @@ export function createInitialState(seed, todayKey) {
     chargeUsedSteps: 0,
     bonusBossDamage: 0,
     highestClassRankToday: 1,
+    milestone10kTriggered: false,
     peaceTreatyTriggeredToday: false,
     peaceChallengeOverride: false,
     lastActiveDate: todayKey || null,
@@ -608,13 +609,14 @@ export function syncWatchfaceState(state, todayKey, todayMetrics) {
       const snap = next.currentDaySnapshot && next.currentDaySnapshot.dateKey === dayKey ? next.currentDaySnapshot : null
       next = settleSingleDay(next, dayKey, snap)
     }
-    // Midnight 00:00 reset: reset today's defeated white bears, Boss HP (100%), step charge, daily Class rank, and peace flags;
+    // Midnight 00:00 reset: reset today's defeated white bears, Boss HP (100%), step charge, daily Class rank, 10k flag, and peace flags;
     // DEX collected & member/autoDeploy settings are permanently preserved!
     next = {
       ...next,
       chargeUsedSteps: 0,
       bonusBossDamage: 0,
       highestClassRankToday: 1,
+      milestone10kTriggered: false,
       peaceTreatyTriggeredToday: false,
       peaceChallengeOverride: false,
     }
@@ -630,6 +632,23 @@ export function syncWatchfaceState(state, todayKey, todayMetrics) {
 
   // Daily boss progress resets cleanly at 00:00 (based on today's distance + today's tap damage)
   const adventure = computeAdventureProgress(todayMeters, next.bonusBossDamage || 0)
+
+  // Daily 10,000-step milestone celebration (once per day, guarantees DEX #16 WHITE FLAG if uncollected)
+  let milestone10kJustTriggered = false
+  let milestone10kDex16 = null
+  if ((m.steps || 0) >= STEP_GOAL && !next.milestone10kTriggered) {
+    milestone10kJustTriggered = true
+    const dex16 = DEX_CATALOG[15] // #16 WHITE FLAG
+    const collected = next.collected.slice()
+    const milestonesClaimed = { ...next.milestonesClaimed }
+    if (dex16 && collected.indexOf(dex16.id) === -1) {
+      collected.push(dex16.id)
+      milestone10kDex16 = dex16
+      milestonesClaimed[`${todayKey}:ms_10k_flag16`] = dex16.id
+    }
+    next = { ...next, milestone10kTriggered: true, collected, milestonesClaimed }
+  }
+
   const msRes = applyMilestoneDexDrops(next, todayKey, m, adventure.defeatedBosses)
   next = msRes.state
 
@@ -667,6 +686,8 @@ export function syncWatchfaceState(state, todayKey, todayMetrics) {
     todayScore,
     combatBuff,
     newlyUnlockedDex: msRes.newlyUnlocked,
+    milestone10kJustTriggered,
+    milestone10kDex16,
     classRank,
     classUpRank,
     bearBranch,

@@ -106,3 +106,22 @@ test('Daily White Bear 4-stage branch system (S1..S5, EX-RAGE, EX-CHARM, KING #1
   assert.equal(resolveBearBranch(15, { steps: 10000, hour: 14 }).mode, 'peace')
   assert.equal(resolveBearBranch(15, { steps: 10000, hour: 14, forceExChallenge: true }).mode, 'rage')
 })
+
+test('Daily 10,000-step milestone triggers once per day, guarantees DEX #16, and resets at midnight', () => {
+  const st = createInitialState(77, '2026-12-08')
+  const r1 = syncWatchfaceState(st, '2026-12-08', { steps: 10000 })
+  assert.equal(r1.milestone10kJustTriggered, true)
+  assert.equal(r1.state.milestone10kTriggered, true)
+  assert.equal(r1.milestone10kDex16.num, 16)
+  assert.ok(r1.state.collected.includes('dex_16'))
+
+  // Same day subsequent sync does NOT re-trigger
+  const r2 = syncWatchfaceState(r1.state, '2026-12-08', { steps: 10500 })
+  assert.equal(r2.milestone10kJustTriggered, false)
+  assert.equal(r2.milestone10kDex16, null)
+
+  // Next day midnight resets milestone10kTriggered while preserving DEX #16
+  const r3 = syncWatchfaceState(r2.state, '2026-12-09', { steps: 0 })
+  assert.equal(r3.state.milestone10kTriggered, false)
+  assert.ok(r3.state.collected.includes('dex_16'))
+})
