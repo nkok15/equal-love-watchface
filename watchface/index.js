@@ -806,8 +806,10 @@ WatchFace({
         hour,
         todayScore: synced.todayScore.score,
         bossHpPct: synced.adventure.bossHpPct,
+        defeatedBosses: synced.adventure.defeatedBosses,
         isExMode: synced.adventure.isExMode,
         isGoldBuff: synced.combatBuff.isGold,
+        endingUnlocked: synced.endingUnlocked,
       }
       const outfit = this._lowBatteryMode ? 'white' : resolveMemberOutfit(skillCtx, this._manualOutfit)
       switchMemberSprite(m.id, outfit)
@@ -829,7 +831,7 @@ WatchFace({
       try { memberNameWidget.setProperty(prop.MORE, { color: m.color }) } catch (_e) {}
       safeSetSrc(itemWidget, `images/items/bg_${m.id}.png`)
 
-      // Milestone NEW DEX! celebration modal (or Low-Battery MAIKA ZZZ banner)
+      // Milestone NEW DEX! celebration modal & 5-Tier Class Banner / CLASS UP! flash
       if (synced.newlyUnlockedDex) {
         showNewDexCelebration(synced.newlyUnlockedDex, synced.endingUnlocked)
       }
@@ -840,18 +842,23 @@ WatchFace({
           bannerBorder.setProperty(prop.MORE, { color: 0x475569 })
           skillBanner.setProperty(prop.MORE, { color: 0x94a3b8, text_size: px(14) })
         } catch (_e) {}
+      } else if (synced.classUpRank) {
+        const upTxt = synced.classUpRank.rank === 5 ? '★ CLASS MAX! ★' : `★ CLASS UP! ${synced.classUpRank.tag} ★`
+        flashBannerTemp(upTxt, 0xffd54f, 1500)
+        if (vibrator) {
+          try { vibrator.start() } catch (_e) {}
+          this.scheduleTimer('vibClassUp', () => { try { vibrator.stop() } catch (_e2) {} }, 35)
+        }
       } else if (!this._bannerOverrideActive) {
         const skill = evaluateMemberSkill(m, skillCtx)
         safeSetSrc(skillIconWidget, `images/icons/ic_${skill.icon}.png`)
         safeSetText(skillBanner, skill.text)
-        let bCol = 0x475569
-        if (skill.tier === 'lv1') bCol = m.color
-        else if (skill.tier === 'max' || skill.tier === 'combo') bCol = 0xfacc15
-        else if (skill.tier === 'debuff') bCol = 0xe11d48
+        const bCol = typeof skill.color === 'number' ? skill.color : 0x7cc4ff
         try {
-          const tSize = skill.text.length > 24 ? px(13) : skill.text.length > 19 ? px(14) : px(15)
+          const len = skill.text.length
+          const tSize = len > 28 ? px(11) : len > 24 ? px(12) : len > 19 ? px(13) : px(14)
           bannerBorder.setProperty(prop.MORE, { color: bCol })
-          skillBanner.setProperty(prop.MORE, { color: skill.tier === 'idle' ? 0xe2e8f0 : bCol, text_size: tSize })
+          skillBanner.setProperty(prop.MORE, { color: bCol, text_size: tSize })
         } catch (_e) {}
       }
 
@@ -1014,8 +1021,10 @@ WatchFace({
         safeSetVis(vfxImg, true)
         this.scheduleTimer('vfx', () => safeSetVis(vfxImg, false), 300)
 
-        // 0.8s minimalist floating damage text
-        safeSetText(floatDmgText, hit.isCannon ? `CANNON -${hit.damage}!` : hit.isCrit ? `-${hit.damage} CRIT!` : `-${hit.damage}`)
+        // 0.8s minimalist floating damage text (★MAX gives golden #FFD54F highlight to both normal & crit!)
+        const isMaxGold = this._lastSkillCtx && evaluateMemberSkill(this._lastMember, this._lastSkillCtx).isGoldDmg
+        try { floatDmgText.setProperty(prop.MORE, { color: (hit.isCrit || hit.isCannon || isMaxGold) ? 0xffd54f : 0xffffff }) } catch (_e) {}
+        safeSetText(floatDmgText, hit.isCannon ? `CANNON -${hit.damage}!` : hit.isCrit ? `-${hit.damage} CRIT!` : isMaxGold ? `★-${hit.damage}` : `-${hit.damage}`)
         safeSetVis(floatDmgText, true)
         this.scheduleTimer('dmg', () => safeSetVis(floatDmgText, false), 800)
 

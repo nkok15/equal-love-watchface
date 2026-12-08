@@ -127,8 +127,10 @@
     hrv: 66,
     bossHp: 100,
     chargeStacks: 5,
+    defeatedBosses: 3,
     stageNum: 4,
     isExMode: false,
+    highestClassRankToday: 3,
     collectedSet: new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
     pendingEndingBg: false,
     lowBattery: false,
@@ -151,6 +153,24 @@
 
   function getDisplayedMember() {
     return state.lowBattery ? MEMBERS[1] : MEMBERS[state.memberIdx];
+  }
+
+  function evaluateClassRank() {
+    const isEx = state.isExMode || state.defeatedBosses >= 5;
+    const hasFullDex = state.collectedSet.size >= 20;
+    if (state.steps >= 10000 && (state.score >= 80 || isEx)) {
+      return { rank: 5, tag: '★MAX', color: '#ffd54f', mult: 2.0, isGoldDmg: true };
+    }
+    if (state.steps >= 10000 || isEx) {
+      return { rank: 4, tag: 'Lv.4', color: '#c77dff', mult: 1.5, isGoldDmg: false };
+    }
+    if (state.steps >= 6000 || state.defeatedBosses >= 3) {
+      return { rank: 3, tag: 'Lv.3', color: '#ff7eb3', mult: 1.3, isGoldDmg: false };
+    }
+    if (state.steps >= 3000 || state.defeatedBosses >= 1 || hasFullDex) {
+      return { rank: 2, tag: 'Lv.2', color: '#69f0ae', mult: 1.15, isGoldDmg: false };
+    }
+    return { rank: 1, tag: 'Lv.1', color: '#7cc4ff', mult: 1.0, isGoldDmg: false };
   }
 
   // --------------------------------------------------------------------------
@@ -541,23 +561,34 @@
     buffEl.textContent = isGold ? 'ATK +80% *' : state.score >= 70 ? 'ATK +50%' : state.score >= 40 ? 'ATK +30%' : 'ATK +10%';
     buffEl.style.color = isGold ? '#facc15' : '#7cc4ff';
 
-    // Central Banner
+    // Central Banner (5-Tier Class System + CLASS UP! flash)
+    const rankInfo = evaluateClassRank();
+    const classRankBadge = document.getElementById('classRankBadge');
+    if (classRankBadge) {
+      classRankBadge.textContent = `${rankInfo.tag} (×${rankInfo.mult.toFixed(2)})`;
+      classRankBadge.style.color = rankInfo.color;
+    }
+    document.querySelectorAll('#classRankButtons button').forEach((b) => {
+      b.classList.toggle('is-active', Number(b.dataset.rank) === rankInfo.rank);
+    });
+
     if (state.lowBattery) {
       skillIconImg.src = `${ASSET}/icons/ic_sleep.png`;
       bannerBorder.style.backgroundColor = '#475569';
       skillBannerEl.style.color = '#94a3b8';
       skillBannerEl.style.fontSize = '14px';
       skillBannerEl.textContent = 'MAIKA · ZZZ (LOW BAT)';
+    } else if (rankInfo.rank > state.highestClassRankToday) {
+      state.highestClassRankToday = rankInfo.rank;
+      const upTxt = rankInfo.rank === 5 ? '★ CLASS MAX! ★' : `★ CLASS UP! ${rankInfo.tag} ★`;
+      flashBannerTemp(upTxt, '#ffd54f', 1500);
+      logStatus(`🎖 ${upTxt} 攻擊倍率提升至 ×${rankInfo.mult.toFixed(2)}！`);
     } else if (!bannerOverrideActive) {
-      let bText = m.className;
-      let bCol = '#475569';
-      let tCol = '#e2e8f0';
-      if (state.steps >= 8000) { bText = `${m.className} · ★MAX`; bCol = '#facc15'; tCol = '#facc15'; }
-      else if (state.steps >= 4000) { bText = `${m.className} · Lv.1`; bCol = m.color; tCol = m.color; }
+      const bText = `${m.className} · ${rankInfo.tag}`;
       skillIconImg.src = `${ASSET}/icons/ic_step.png`;
-      bannerBorder.style.backgroundColor = bCol;
-      skillBannerEl.style.color = tCol;
-      skillBannerEl.style.fontSize = bText.length > 24 ? '13px' : bText.length > 19 ? '14px' : '15px';
+      bannerBorder.style.backgroundColor = rankInfo.color;
+      skillBannerEl.style.color = rankInfo.color;
+      skillBannerEl.style.fontSize = bText.length > 28 ? '11px' : bText.length > 24 ? '12px' : bText.length > 19 ? '13px' : '14px';
       skillBannerEl.textContent = bText;
     }
 
@@ -657,34 +688,38 @@
     hitVfxImg.classList.remove('wf-hidden');
     schedule('vfx', () => hitVfxImg.classList.add('wf-hidden'), 300);
 
-    let dmg = 260;
+    const rankInfo = evaluateClassRank();
+    let dmg = Math.round(220 * rankInfo.mult);
+    floatDmgEl.style.color = (isCrit || isCannon || rankInfo.isGoldDmg) ? '#ffd54f' : '#ffffff';
     if (isCannon) {
-      dmg = 1650;
+      dmg = Math.round(1100 * rankInfo.mult);
       state.isExMode = true;
       floatDmgEl.textContent = `CANNON -${dmg}!`;
       flashBannerTemp(`★ ${m.critShout} ★`, '#facc15', 1200);
       state.bossHp = Math.max(0, state.bossHp - 55);
       logStatus(`💥 ${m.name} 發射 EX 白熊大砲光束！造成巨額傷害 -${dmg}！`);
     } else if (isCrit) {
-      dmg = 780;
+      dmg = Math.round(520 * rankInfo.mult);
       if (state.chargeStacks > 0) state.chargeStacks -= 1;
       floatDmgEl.textContent = `-${dmg} CRIT!`;
       flashBannerTemp(`★ ${m.critShout} ★`, '#facc15', 800);
       state.bossHp = Math.max(0, state.bossHp - 25);
-      logStatus(`⚡ ${m.name} 消耗步數充能爆擊！喊出「${m.critShout}」(-${dmg} CRIT!)`);
+      logStatus(`⚡ ${m.name} 消耗步數充能爆擊（${rankInfo.tag} ×${rankInfo.mult.toFixed(2)}）！喊出「${m.critShout}」(-${dmg} CRIT!)`);
     } else {
-      floatDmgEl.textContent = `-${dmg}`;
+      floatDmgEl.textContent = rankInfo.isGoldDmg ? `★-${dmg}` : `-${dmg}`;
       state.bossHp = Math.max(0, state.bossHp - 10);
-      logStatus(`⚔ ${m.name} 向前突進 28px 揮出 ${m.shortWeapon}！(-${dmg})`);
+      logStatus(`⚔ ${m.name} 向前突進 28px 揮出 ${m.shortWeapon}（${rankInfo.tag} ×${rankInfo.mult.toFixed(2)}）！(-${dmg})`);
     }
     floatDmgEl.classList.remove('wf-hidden');
     schedule('dmg', () => floatDmgEl.classList.add('wf-hidden'), 800);
 
     if (state.bossHp <= 0) {
+      state.defeatedBosses += 1;
       state.stageNum += 1;
+      if (state.defeatedBosses >= 5) state.isExMode = true;
       state.bossHp = 100;
       state.chargeStacks = 5;
-      logStatus(`🎉 成功打倒白熊！推進至下一關 ${state.isExMode ? '#' : 'S'}${state.stageNum}！`);
+      logStatus(`🎉 成功打倒白熊（今日第 ${state.defeatedBosses} 隻）！推進至下一關 ${state.isExMode ? '#' : 'S'}${state.stageNum}！`);
     }
     refreshWatchface();
   }
@@ -854,6 +889,39 @@
     if (state.steps >= 10000) {
       logStatus('🎉 今日達成 10,000 步！城牆迷你白熊馬車抵達終點並亮起金色星光！');
     }
+  });
+
+  // 5-Tier Class Quick-Switch Console Buttons (triggers CLASS UP! flash when jumping up!)
+  document.querySelectorAll('#classRankButtons button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.aodMode = false;
+      state.lowBattery = false;
+      document.getElementById('btnAod').classList.remove('is-active');
+      btnLowBat.classList.remove('is-active');
+      const targetRank = Number(btn.dataset.rank);
+      const presets = {
+        1: { steps: 1200, score: 42, defeated: 0, isEx: false, stage: 1 },
+        2: { steps: 3500, score: 58, defeated: 1, isEx: false, stage: 2 },
+        3: { steps: 6420, score: 72, defeated: 3, isEx: false, stage: 4 },
+        4: { steps: 10000, score: 74, defeated: 4, isEx: false, stage: 5 },
+        5: { steps: 10000, score: 92, defeated: 5, isEx: true, stage: 1 },
+      };
+      const p = presets[targetRank];
+      if (!p) return;
+      if (targetRank === 1 && state.collectedSet.size >= 20) {
+        state.collectedSet = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+      }
+      // Allow re-experiencing CLASS UP! flash when clicking higher rank
+      state.highestClassRankToday = Math.max(1, targetRank - 1);
+      state.steps = p.steps;
+      state.score = p.score;
+      state.defeatedBosses = p.defeated;
+      state.isExMode = p.isEx;
+      state.stageNum = p.stage;
+      stepsSlider.value = String(p.steps);
+      stepsReadout.textContent = `${p.steps.toLocaleString()} / 10,000`;
+      refreshWatchface();
+    });
   });
 
   document.getElementById('btnCrit').addEventListener('click', () => triggerAttack('crit'));

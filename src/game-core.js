@@ -142,6 +142,7 @@ export function createInitialState(seed, todayKey) {
     adventureMeters: 0,
     chargeUsedSteps: 0,
     bonusBossDamage: 0,
+    highestClassRankToday: 1,
     lastActiveDate: todayKey || null,
     currentDaySnapshot: null,
     settled: {},
@@ -326,48 +327,68 @@ export function computeMemberLiveStats(member, ctx = {}) {
 }
 
 /**
+ * 5-Tier Daily Class Level System (resets at 00:00; DEX 20/20 grants Lv.2 floor):
+ * - ★MAX (5): steps >= 10,000 AND (score >= 80 OR defeatedBosses >= 5 / EX) -> #FFD54F, x2.00
+ * - Lv.4 (4): steps >= 10,000 OR defeatedBosses >= 5 / EX -> #C77DFF, x1.50
+ * - Lv.3 (3): steps >= 6,000 OR defeatedBosses >= 3 -> #FF7EB3, x1.30
+ * - Lv.2 (2): steps >= 3,000 OR defeatedBosses >= 1 OR DEX 20/20 -> #69F0AE, x1.15
+ * - Lv.1 (1): default -> #7CC4FF, x1.00
+ */
+export function evaluateClassRank(ctx = {}) {
+  const steps = Number(ctx.steps) || 0
+  const score = Number(ctx.todayScore) || 0
+  const defeated = Number(ctx.defeatedBosses) || 0
+  const isEx = Boolean(ctx.isExMode) || defeated >= NORMAL_BOSS_COUNT
+  const hasFullDex = Boolean(ctx.endingUnlocked)
+
+  if (steps >= STEP_GOAL && (score >= 80 || isEx)) {
+    return { rank: 5, tier: 'max', tag: '★MAX', color: 0xffd54f, mult: 2.0, isGoldDmg: true }
+  }
+  if (steps >= STEP_GOAL || isEx) {
+    return { rank: 4, tier: 'lv4', tag: 'Lv.4', color: 0xc77dff, mult: 1.5, isGoldDmg: false }
+  }
+  if (steps >= 6000 || defeated >= 3) {
+    return { rank: 3, tier: 'lv3', tag: 'Lv.3', color: 0xff7eb3, mult: 1.3, isGoldDmg: false }
+  }
+  if (steps >= 3000 || defeated >= 1 || hasFullDex) {
+    return { rank: 2, tier: 'lv2', tag: 'Lv.2', color: 0x69f0ae, mult: 1.15, isGoldDmg: false }
+  }
+  return { rank: 1, tier: 'lv1', tag: 'Lv.1', color: 0x7cc4ff, mult: 1.0, isGoldDmg: false }
+}
+
+/**
  * Central Banner evaluation:
- * Always preserves official Class name + skill tier (Lv.1 / ★MAX / COMBO / DEBUFF)
+ * Preserves official Class name + 5-tier rank (Lv.1..Lv.4 / ★MAX) or COMBO / DEBUFF
  */
 export function evaluateMemberSkill(member, ctx = {}) {
   const m = typeof member === 'string' ? getMemberById(member) : member
   const steps = Number(ctx.steps) || 0
-  const dist = Number(ctx.distanceMeters) || 0
   const hr = Number(ctx.heartRate) || 0
-  const cal = Number(ctx.calories) || 0
   const sleep = Number(ctx.sleepScore) || 0
-  const bat = typeof ctx.battery === 'number' ? ctx.battery : 100
-  const pai = Number(ctx.paiToday) || 0
   const stress = typeof ctx.stress === 'number' ? ctx.stress : 0
-  const stand = Number(ctx.stand) || 0
-  const hour = typeof ctx.hour === 'number' ? ctx.hour : 12
-  const bossHp = typeof ctx.bossHpPct === 'number' ? ctx.bossHpPct : 100
   const bio = typeof ctx.bioCharge === 'number' ? ctx.bioCharge : null
+  const rankInfo = evaluateClassRank(ctx)
 
-  if (stress >= 65) return { tier: 'debuff', icon: 'stress', text: 'CHARM WAVE! WALK 100', mult: 0.85 }
-  if (bio !== null && bio <= 25) return { tier: 'debuff', icon: 'bat', text: `${m.className} · REST`, mult: 0.9 }
-  if (hr >= 135 && steps >= 5000) return { tier: 'combo', icon: 'hr', text: 'SHOKO×HITOMI COMBO', mult: 1.6 }
-  if (sleep >= 80 && stress > 0 && stress <= 35) return { tier: 'combo', icon: 'sleep', text: 'SHOKO×RISA COMBO', mult: 1.5 }
+  if (stress >= 65) return { tier: 'debuff', rank: rankInfo.rank, color: 0xe11d48, icon: 'stress', text: 'CHARM WAVE! WALK 100', mult: 0.85, isGoldDmg: false }
+  if (bio !== null && bio <= 25) return { tier: 'debuff', rank: rankInfo.rank, color: 0xe11d48, icon: 'bat', text: `${m.className} · REST`, mult: 0.9, isGoldDmg: false }
+  if (hr >= 135 && steps >= 5000) return { tier: 'combo', rank: rankInfo.rank, color: 0xffd54f, icon: 'hr', text: 'SHOKO×HITOMI COMBO', mult: 1.6, isGoldDmg: true }
+  if (sleep >= 80 && stress > 0 && stress <= 35) return { tier: 'combo', rank: rankInfo.rank, color: 0xffd54f, icon: 'sleep', text: 'SHOKO×RISA COMBO', mult: 1.5, isGoldDmg: true }
 
-  let level = 0 // 0=idle, 1=lv1, 2=max
-  let icon = 'step'
-  switch (m.id) {
-    case 'shoko': icon = 'step'; level = (steps >= 8000 || dist >= 5000) ? 2 : (steps >= 4000 || dist >= 2500) ? 1 : 0; break
-    case 'maika': icon = 'sleep'; level = (bat <= 20 || hr >= 130) ? 2 : (steps < 2000 || sleep >= 75) ? 1 : 0; break
-    case 'iori': icon = 'hr'; level = hr >= 135 ? 2 : hr >= 105 ? 1 : 0; break
-    case 'emiri': icon = 'cal'; level = cal >= 450 ? 2 : cal >= 200 ? 1 : 0; break
-    case 'hitomi': icon = 'step'; level = (hour >= 7 && hour < 19 && stand >= 8) ? 2 : (hour >= 7 && hour < 19 && stand >= 4) ? 1 : 0; break
-    case 'hana': icon = 'stress'; level = (stress > 0 && stress <= 35 && hr > 0 && hr < 90) ? 2 : (hr > 0 && hr < 95) ? 1 : 0; break
-    case 'kiara': icon = 'bat'; level = (bat <= 20 || bossHp <= 25) ? 2 : (bat <= 35 || bossHp <= 50) ? 1 : 0; break
-    case 'sana': icon = 'cal'; level = pai >= 50 ? 2 : pai >= 10 ? 1 : 0; break
-    case 'anna': icon = 'step'; level = steps >= 6000 ? 2 : steps >= 2500 ? 1 : 0; break
-    case 'risa': icon = 'sleep'; level = sleep >= 85 ? 2 : sleep >= 65 ? 1 : 0; break
-    default: break
+  const iconByMember = {
+    shoko: 'step', maika: 'sleep', iori: 'hr', emiri: 'cal', hitomi: 'step',
+    hana: 'stress', kiara: 'bat', sana: 'cal', anna: 'step', risa: 'sleep',
   }
-
-  if (level === 2) return { tier: 'max', icon, text: `${m.className} · ★MAX`, mult: 1.35 }
-  if (level === 1) return { tier: 'lv1', icon, text: `${m.className} · Lv.1`, mult: 1.15 }
-  return { tier: 'idle', icon, text: m.className, mult: 1.0 }
+  const icon = iconByMember[m.id] || 'step'
+  return {
+    tier: rankInfo.tier,
+    rank: rankInfo.rank,
+    tag: rankInfo.tag,
+    color: rankInfo.color,
+    icon,
+    text: `${m.className} · ${rankInfo.tag}`,
+    mult: rankInfo.mult,
+    isGoldDmg: rankInfo.isGoldDmg,
+  }
 }
 
 /**
@@ -489,9 +510,9 @@ export function syncWatchfaceState(state, todayKey, todayMetrics) {
       const snap = next.currentDaySnapshot && next.currentDaySnapshot.dateKey === dayKey ? next.currentDaySnapshot : null
       next = settleSingleDay(next, dayKey, snap)
     }
-    // Midnight 00:00 reset: reset today's defeated white bears, Boss HP (100%), and step charge;
+    // Midnight 00:00 reset: reset today's defeated white bears, Boss HP (100%), step charge, and daily Class rank;
     // DEX collected & member/autoDeploy settings are permanently preserved!
-    next = { ...next, chargeUsedSteps: 0, bonusBossDamage: 0 }
+    next = { ...next, chargeUsedSteps: 0, bonusBossDamage: 0, highestClassRankToday: 1 }
   }
 
   const m = todayMetrics || {}
@@ -509,6 +530,20 @@ export function syncWatchfaceState(state, todayKey, todayMetrics) {
 
   const combatBuff = computeCombatBuff(todayScore.score, m.bioCharge)
   const chargeStacks = computeChargeStacks(m.steps, next.chargeUsedSteps, m.bioCharge)
+  const endingUnlocked = next.collected.length >= DEX_CATALOG.length
+  const classRank = evaluateClassRank({
+    steps: m.steps,
+    todayScore: todayScore.score,
+    defeatedBosses: adventure.defeatedBosses,
+    isExMode: adventure.isExMode,
+    endingUnlocked,
+  })
+  const prevRank = typeof next.highestClassRankToday === 'number' ? next.highestClassRankToday : 1
+  let classUpRank = null
+  if (classRank.rank > prevRank) {
+    classUpRank = classRank
+    next = { ...next, highestClassRankToday: classRank.rank }
+  }
 
   return {
     state: next,
@@ -516,8 +551,10 @@ export function syncWatchfaceState(state, todayKey, todayMetrics) {
     todayScore,
     combatBuff,
     newlyUnlockedDex: msRes.newlyUnlocked,
+    classRank,
+    classUpRank,
     chargeStacks,
-    endingUnlocked: next.collected.length >= DEX_CATALOG.length,
+    endingUnlocked,
     levelInfo: computeLevelFromXp(next.xp),
     adventure,
     collectionSummary: {

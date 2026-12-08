@@ -35,11 +35,19 @@ test('HybridCharge SCORE formula (40/40/20) & combat buff tiers', () => {
   assert.equal(computeCombatBuff(55, null).label, 'ATK +30%')
 })
 
-test('Class banner preserves official Class + Lv.1/MAX and EX Bear Cannon at 10 stacks', () => {
+test('Class banner 5-tier upgrade (Lv.1..Lv.4/MAX), DEX 20/20 floor, and EX Bear Cannon', () => {
   const shoko = MEMBERS[0]
-  assert.equal(evaluateMemberSkill(shoko, { steps: 1000 }).text, 'ATHLETE CHEF')
-  assert.equal(evaluateMemberSkill(shoko, { steps: 5000 }).text, 'ATHLETE CHEF · Lv.1')
-  assert.equal(evaluateMemberSkill(shoko, { steps: 9000 }).text, 'ATHLETE CHEF · ★MAX')
+  assert.equal(evaluateMemberSkill(shoko, { steps: 1000 }).text, 'ATHLETE CHEF · Lv.1')
+  assert.equal(evaluateMemberSkill(shoko, { steps: 1000 }).mult, 1.0)
+  assert.equal(evaluateMemberSkill(shoko, { steps: 3200 }).text, 'ATHLETE CHEF · Lv.2')
+  assert.equal(evaluateMemberSkill(shoko, { steps: 3200 }).mult, 1.15)
+  assert.equal(evaluateMemberSkill(shoko, { steps: 0, endingUnlocked: true }).text, 'ATHLETE CHEF · Lv.2')
+  assert.equal(evaluateMemberSkill(shoko, { steps: 6500 }).text, 'ATHLETE CHEF · Lv.3')
+  assert.equal(evaluateMemberSkill(shoko, { steps: 6500 }).mult, 1.3)
+  assert.equal(evaluateMemberSkill(shoko, { steps: 10000, todayScore: 60 }).text, 'ATHLETE CHEF · Lv.4')
+  assert.equal(evaluateMemberSkill(shoko, { steps: 10000, todayScore: 60 }).mult, 1.5)
+  assert.equal(evaluateMemberSkill(shoko, { steps: 10000, todayScore: 85 }).text, 'ATHLETE CHEF · ★MAX')
+  assert.equal(evaluateMemberSkill(shoko, { steps: 10000, todayScore: 85 }).mult, 2.0)
 
   const live = computeMemberLiveStats(shoko, { sleepScore: 70, stress: 30, heartRate: 115 })
   assert.equal(live.bres.base, 350)

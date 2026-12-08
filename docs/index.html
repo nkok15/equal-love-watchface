@@ -105,10 +105,25 @@
             <!-- 3. Steps Slider (0 - 10,000) -->
             <div class="console-group">
               <div class="console-label">
-                <span>👟 今日步數（連動城牆白熊馬車）</span>
+                <span>👟 今日步數（連動城牆白熊馬車與 Class 階級）</span>
                 <span class="val-badge" id="stepsReadout">6,420 / 10,000</span>
               </div>
               <input id="stepsSlider" class="px-slider" type="range" min="0" max="10000" step="100" value="6420" aria-label="今日步數滑桿" />
+            </div>
+
+            <!-- 3b. 5-Tier Class Quick Switch -->
+            <div class="console-group">
+              <div class="console-label">
+                <span>🎖 Class 5 階升級體驗</span>
+                <span class="val-badge" id="classRankBadge" style="color: #ff7eb3;">Lv.3 (×1.30)</span>
+              </div>
+              <div class="btn-row" id="classRankButtons">
+                <button type="button" class="px-btn" data-rank="1" style="border-color:#7cc4ff;">Lv.1</button>
+                <button type="button" class="px-btn" data-rank="2" style="border-color:#69f0ae;">Lv.2</button>
+                <button type="button" class="px-btn is-active" data-rank="3" style="border-color:#ff7eb3;">Lv.3</button>
+                <button type="button" class="px-btn" data-rank="4" style="border-color:#c77dff;">Lv.4</button>
+                <button type="button" class="px-btn px-btn--gold" data-rank="5">★MAX</button>
+              </div>
             </div>
 
             <!-- 4. One-Click Special Effects -->
@@ -267,10 +282,43 @@
             </div>
             <ul class="bullet-list">
               <li><strong>10 格獨立像素方塊血條</strong>：改採離散方塊切換 <code>VISIBLE</code>，徹底杜絕 T-Rex 3 Pro 動態改寬不重繪問題。</li>
-              <li><strong>8-bit Indexed PNG 資產壓縮</strong>：全套 180 張像素圖僅佔 <strong>216.4 KB</strong>，所有彈窗預建復用、嚴禁點擊洩漏記憶體。</li>
+              <li><strong>8-bit Indexed PNG 資產壓縮</strong>：全套 182 張像素圖僅佔 <strong>218.7 KB</strong>，所有彈窗預建復用、嚴禁點擊洩漏記憶體。</li>
               <li><strong>原生低耗電元件</strong>：秒數與 HRV 採系統原生 <code>IMG_TIME</code> / <code>TEXT_IMG</code>，藍牙斷線採原生 <code>IMG_STATUS</code>。</li>
               <li><strong>AOD 防烙印護屏</strong>：AOD 低亮度空心 <code>=LOVE</code> Logo（暗粉 <code>#8C3B58</code>）＋ 暗灰白時間（<code>#999999</code>）＋ 每分鐘 3×3（<code>±6px</code>）Pixel Shift 防烙印。</li>
             </ul>
+          </article>
+
+          <!-- 6. Class 5-Tier Upgrade Table -->
+          <article class="pixel-box pixel-box--gold feature-card feature-card--full">
+            <div class="feature-head">
+              <span class="feature-icon">LV</span>
+              <h3>Class 5 階升級系統（每日 00:00 重置 · 首次升級閃金框提示）</h3>
+            </div>
+            <p style="font-size: 0.92rem; color: var(--c-muted); margin-bottom: 12px;">
+              依今日步數、擊倒白熊數與戰力評分即時判定階級，首次跨階時中央橫幅閃耀亮金框 1.5 秒提示 <code>★ CLASS UP! ★</code> 並伴隨輕短震動：
+            </p>
+            <div class="hotspot-grid">
+              <div class="hotspot-item" style="border-color: #7cc4ff;">
+                <span class="hs-zone" style="color: #7cc4ff;">Lv.1 · 水藍 #7CC4FF（×1.00）</span>
+                每日初始預設狀態。
+              </div>
+              <div class="hotspot-item" style="border-color: #69f0ae;">
+                <span class="hs-zone" style="color: #69f0ae;">Lv.2 · 薄荷綠 #69F0AE（×1.15）</span>
+                今日步數 ≥ 3,000 <strong>或</strong> 擊倒 ≥ 1 隻白熊（<code>DEX 20/20</code> 全制霸玩家每日保底直跳 Lv.2）。
+              </div>
+              <div class="hotspot-item" style="border-color: #ff7eb3;">
+                <span class="hs-zone" style="color: #ff7eb3;">Lv.3 · 亮粉 #FF7EB3（×1.30）</span>
+                今日步數 ≥ 6,000 <strong>或</strong> 擊倒 ≥ 3 隻白熊。
+              </div>
+              <div class="hotspot-item" style="border-color: #c77dff;">
+                <span class="hs-zone" style="color: #c77dff;">Lv.4 · 霓虹紫 #C77DFF（×1.50）</span>
+                今日步數 ≥ 10,000 <strong>或</strong> 擊倒 ≥ 5 隻白熊（進入 EX 模式）。
+              </div>
+              <div class="hotspot-item" style="border-color: #ffd54f;">
+                <span class="hs-zone" style="color: #ffd54f;">★MAX · 亮金 #FFD54F（×2.00）</span>
+                今日步數 ≥ 10,000 <strong>且</strong>（SCORE ≥ 80 <strong>或</strong> 進入 EX 模式），普通與爆擊傷害字皆附金色高光！
+              </div>
+            </div>
           </article>
         </div>
       </div>
