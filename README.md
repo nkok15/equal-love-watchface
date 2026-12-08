@@ -1,6 +1,6 @@
-# =LOVE RPG Watchface (`equal-love-watchface` v1.0.0)
+# =LOVE RPG Watchface (`equal-love-watchface` v1.0.1)
 
-[![Release](https://img.shields.io/badge/Release-v1.0.0-ff7eb3?style=for-the-badge)](https://github.com/nkok15/equal-love-watchface)
+[![Release](https://img.shields.io/badge/Release-v1.0.1-ff7eb3?style=for-the-badge)](https://github.com/nkok15/equal-love-watchface)
 [![Platform](https://img.shields.io/badge/Zepp%20OS-4.2%20(480×480)-7cc4ff?style=for-the-badge)](https://docs.zepp.com/)
 [![Device](https://img.shields.io/badge/Verified-Amazfit%20T--Rex%203%20Pro-ffd54f?style=for-the-badge)](https://nkok15.github.io/equal-love-watchface/)
 [![Live Demo](https://img.shields.io/badge/Live%20Interactive%20Demo-GitHub%20Pages-34d399?style=for-the-badge)](https://nkok15.github.io/equal-love-watchface/)
@@ -11,7 +11,7 @@
 > 👉 **https://nkok15.github.io/equal-love-watchface/**
 
 <p align="center">
-  <img src="docs/public/assets/preview.png" alt="=LOVE RPG Watchface v1.0.0 Preview" width="280" />
+  <img src="docs/public/assets/preview.png" alt="=LOVE RPG Watchface v1.0.1 Preview" width="280" />
 </p>
 
 ---
@@ -71,13 +71,13 @@
 - ❌ **不支援**：非 480×480 解析度與所有方形螢幕錶款
 
 <p align="center">
-  <img src="docs/public/assets/qr_v1.0.0.png" alt="=LOVE RPG v1.0.0 QR Code" width="210" />
+  <img src="docs/public/assets/qr_v1.0.1.png" alt="=LOVE RPG v1.0.1 QR Code" width="210" />
 </p>
 
 ### 安裝步驟（Zepp App 開發者模式）
 1. 開啟手機 **Zepp App** → 我的 → 設定 → 關於 → 連續點擊 Logo 開啟 **開發者模式**。
 2. 進入「裝置 → 開發者模式 → Mini Program → 掃描」對準上方 QR Code。
-3. 點擊安裝並等待藍牙同步完成，即可於手錶切換為 `=LOVE RPG v1.0.0`！
+3. 點擊安裝並等待藍牙同步完成，即可於手錶切換為 `=LOVE RPG v1.0.1`！
 
 ---
 
@@ -98,7 +98,7 @@ zeus preview
 ### 專案目錄結構
 ```text
 equal-love-watchface/
-├── app.json                 # Zepp OS 4.2 錶面設定（v1.0.0）
+├── app.json                 # Zepp OS 4.2 錶面設定（v1.0.1）
 ├── watchface/index.js       # 錶面主程式（UI、互動、感測器、AOD）
 ├── src/
 │   ├── game-core.js         # 純 JS RPG 核心（無平台相依，可單元測試）
