@@ -85,12 +85,18 @@
     },
   ];
 
-  const DEX_ICONS = [
-    ...MEMBERS.map((m) => `${ASSET}/weapons/w16_${m.id}.png`),
-    `${ASSET}/dex/dex_11.png`, `${ASSET}/dex/dex_12.png`, `${ASSET}/dex/dex_13.png`,
-    `${ASSET}/dex/dex_14.png`, `${ASSET}/dex/dex_15.png`, `${ASSET}/dex/dex_16.png`,
-    `${ASSET}/dex/dex_17.png`, `${ASSET}/dex/dex_18.png`, `${ASSET}/dex/dex_19.png`,
-    `${ASSET}/dex/dex_20.png`,
+  const DEX_CATALOG = [
+    ...MEMBERS.map((m, i) => ({ num: i + 1, icon: `${ASSET}/weapons/w16_${m.id}.png`, label: `${m.name} ${m.shortWeapon}` })),
+    { num: 11, icon: `${ASSET}/dex/dex_11.png`, label: 'SCOUT BEAR' },
+    { num: 12, icon: `${ASSET}/dex/dex_12.png`, label: 'RIBBON BEAR' },
+    { num: 13, icon: `${ASSET}/dex/dex_13.png`, label: 'CASTLE BEAR' },
+    { num: 14, icon: `${ASSET}/dex/dex_14.png`, label: 'HEART BEAR' },
+    { num: 15, icon: `${ASSET}/dex/dex_15.png`, label: 'EX BEAR KING' },
+    { num: 16, icon: `${ASSET}/dex/dex_16.png`, label: 'WHITE FLAG' },
+    { num: 17, icon: `${ASSET}/dex/dex_17.png`, label: 'SAILOR BOW' },
+    { num: 18, icon: `${ASSET}/dex/dex_18.png`, label: 'CLOUD TEACUP' },
+    { num: 19, icon: `${ASSET}/dex/dex_19.png`, label: 'BEAR CANNON' },
+    { num: 20, icon: `${ASSET}/dex/dex_20.png`, label: 'PINK TORCH' },
   ];
 
   // Exact constants from watchface/index.js
@@ -123,7 +129,8 @@
     chargeStacks: 5,
     stageNum: 4,
     isExMode: false,
-    dexUnlocked: 12,
+    collectedSet: new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+    pendingEndingBg: false,
     lowBattery: false,
     aodMode: false,
     aodShiftIdx: 4,
@@ -366,6 +373,66 @@
     dexLayer.classList.add('wf-hidden');
   });
 
+  // 10. Pre-created '★ NEW DEX ★' First-Time Unlock Celebration Modal (x=96, y=186, w=288, h=78, z-index=70)
+  const newDexModal = document.createElement('div');
+  newDexModal.className = 'wf-newdex-modal wf-hidden';
+  newDexModal.title = '點擊立即關閉慶祝視窗';
+  wfRoot.appendChild(newDexModal);
+  const newDexIconImg = elImg(newDexModal, `${ASSET}/dex/dex_17.png`, 18, 25, 24, 24);
+  const newDexSparkle1 = elImg(newDexModal, `${ASSET}/vfx/sparkle_1.png`, 14, 21, 32, 32);
+  const newDexSparkle2 = elImg(newDexModal, `${ASSET}/vfx/sparkle_2.png`, 14, 21, 32, 32);
+  newDexSparkle2.classList.add('wf-hidden');
+  const newDexTitleEl = elText(newDexModal, 54, 13, 222, 22, 14, '#ffd54f', 'left', '★ NEW DEX #17 ★');
+  const newDexNameEl = elText(newDexModal, 54, 39, 222, 22, 15, '#ffffff', 'left', 'SAILOR BOW');
+
+  function hideNewDexModal() {
+    if (state.timers.newDexHide) { clearTimeout(state.timers.newDexHide); state.timers.newDexHide = null; }
+    if (state.timers.newDexSparkle) { clearTimeout(state.timers.newDexSparkle); state.timers.newDexSparkle = null; }
+    newDexModal.classList.add('wf-hidden');
+    if (state.pendingEndingBg) {
+      state.pendingEndingBg = false;
+      state.scene = 'ending';
+      document.querySelectorAll('#sceneButtons button').forEach((b) => b.classList.toggle('is-active', b.dataset.scene === 'ending'));
+      if (sceneLabel) sceneLabel.textContent = 'ENDING';
+      refreshWatchface();
+      logStatus('🏆 20/20 全圖鑑制霸！已自動切換為通關金色晨光城堡背景！');
+    }
+  }
+  newDexModal.addEventListener('click', hideNewDexModal);
+
+  function flashHudDexCount() {
+    const seq = ['#ffffff', '#ffd54f', '#ffffff', '#ffd54f'];
+    let step = 0;
+    const tick = () => {
+      hudDexEl.style.color = seq[step];
+      step += 1;
+      if (step < seq.length) schedule('hudDexFlash', tick, 220);
+    };
+    tick();
+  }
+
+  function showNewDexCelebration(item, isComplete) {
+    popupLayer.classList.add('wf-hidden');
+    dexLayer.classList.add('wf-hidden');
+    const numStr = String(item.num).padStart(2, '0');
+    newDexIconImg.src = item.icon;
+    newDexTitleEl.textContent = isComplete ? '★ COMPLETE 20/20! ★' : `★ NEW DEX #${numStr} ★`;
+    newDexNameEl.textContent = item.label;
+    state.pendingEndingBg = Boolean(isComplete);
+    newDexModal.classList.remove('wf-hidden');
+
+    let spFrame = 0;
+    const tickSparkle = () => {
+      newDexSparkle1.classList.toggle('wf-hidden', spFrame !== 0);
+      newDexSparkle2.classList.toggle('wf-hidden', spFrame !== 1);
+      spFrame = spFrame === 0 ? 1 : 0;
+      schedule('newDexSparkle', tickSparkle, 250);
+    };
+    tickSparkle();
+    schedule('newDexHide', hideNewDexModal, 2500);
+    flashHudDexCount();
+  }
+
   // 10. AOD Anti-Burn-In Full Black Overlay (Real aod_0..9.png + Real equal_love_aod.png!)
   const aodLayer = document.createElement('div');
   aodLayer.className = 'wf-aod-overlay wf-hidden';
@@ -524,7 +591,7 @@
     const stepPct = Math.min(100, Math.round((state.steps / 10000) * 100));
     hudStepEl.textContent = `${state.steps}`;
     hudStageEl.textContent = state.isExMode ? `#${state.stageNum}` : `S${state.stageNum}`;
-    hudDexEl.textContent = `${state.dexUnlocked}/20`;
+    hudDexEl.textContent = `${state.collectedSet.size}/20`;
     stepBar.setFilled(stepBlocks);
     stepPctEl.textContent = `${stepPct}%`;
 
@@ -552,9 +619,10 @@
 
   function showDexWallBriefly() {
     popupLayer.classList.add('wf-hidden');
-    dexTitleEl.textContent = `MV COLLECTION ${state.dexUnlocked}/20`;
+    dexTitleEl.textContent = `MV COLLECTION ${state.collectedSet.size}/20`;
     for (let i = 0; i < 20; i += 1) {
-      dexSlotImgs[i].src = i < state.dexUnlocked ? DEX_ICONS[i] : `${ASSET}/dex/locked.png`;
+      const entry = DEX_CATALOG[i];
+      dexSlotImgs[i].src = state.collectedSet.has(entry.num) ? entry.icon : `${ASSET}/dex/locked.png`;
     }
     dexLayer.classList.remove('wf-hidden');
     schedule('dex', () => dexLayer.classList.add('wf-hidden'), 5000);
@@ -714,7 +782,7 @@
       refreshWatchface();
     }
     showDexWallBriefly();
-    logStatus(`📖 開啟 5×4 金框 MV COLLECTION 圖鑑牆（${state.dexUnlocked}/20，5 秒自動關閉，點擊彈窗可立即關閉）`);
+    logStatus(`📖 開啟 5×4 金框 MV COLLECTION 圖鑑牆（${state.collectedSet.size}/20，5 秒自動關閉，點擊彈窗可立即關閉）`);
   };
   dexHotspot.addEventListener('click', onDexTap);
   hudBookImg.addEventListener('click', onDexTap);
@@ -755,8 +823,11 @@
       state.aodMode = false;
       document.getElementById('btnAod').classList.remove('is-active');
       state.scene = btn.dataset.scene;
-      if (state.scene === 'ending') state.dexUnlocked = 20;
-      else if (state.dexUnlocked === 20) state.dexUnlocked = 12;
+      if (state.scene === 'ending') {
+        for (let i = 1; i <= 20; i += 1) state.collectedSet.add(i);
+      } else if (state.collectedSet.size === 20) {
+        state.collectedSet = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+      }
       document.querySelectorAll('#sceneButtons button').forEach((b) => b.classList.toggle('is-active', b === btn));
       if (sceneLabel) sceneLabel.textContent = state.scene.toUpperCase();
       refreshWatchface();
@@ -803,6 +874,33 @@
 
   const btnDexWall = document.getElementById('btnDexWall');
   if (btnDexWall) btnDexWall.addEventListener('click', onDexTap);
+
+  const btnNewDex = document.getElementById('btnNewDex');
+  if (btnNewDex) {
+    btnNewDex.addEventListener('click', () => {
+      if (state.aodMode) {
+        state.aodMode = false;
+        document.getElementById('btnAod').classList.remove('is-active');
+      }
+      let remaining = DEX_CATALOG.filter((d) => !state.collectedSet.has(d.num));
+      if (remaining.length === 0) {
+        // Reset back to 12/20 so visitors can replay the unlock & 20/20 complete sequence anytime!
+        state.collectedSet = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+        state.scene = 'day';
+        document.querySelectorAll('#sceneButtons button').forEach((b) => b.classList.toggle('is-active', b.dataset.scene === 'day'));
+        if (sceneLabel) sceneLabel.textContent = 'DAY';
+        remaining = DEX_CATALOG.filter((d) => !state.collectedSet.has(d.num));
+      }
+      const picked = remaining[Math.floor(Math.random() * remaining.length)];
+      state.collectedSet.add(picked.num);
+      const isComplete = state.collectedSet.size >= 20;
+      refreshWatchface();
+      showNewDexCelebration(picked, isComplete);
+      logStatus(isComplete
+        ? `🏆 獲得最後一格 #${String(picked.num).padStart(2, '0')} ${picked.label}！達成 COMPLETE 20/20! 彈窗結束將切換金色結局城堡！`
+        : `✨ 首次獲得新圖鑑 #${String(picked.num).padStart(2, '0')} ${picked.label}！（目前 ${state.collectedSet.size}/20）`);
+    });
+  }
 
   const btnAod = document.getElementById('btnAod');
   btnAod.addEventListener('click', () => {

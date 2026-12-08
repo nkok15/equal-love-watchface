@@ -894,6 +894,47 @@ def generate_weapons_vfx_and_icons():
     ]
     render_grid(charm_grid, {".": None, "A": (236, 72, 153, 255), "W": (251, 207, 232, 255)}, scale=4).save(os.path.join(v_dir, "bear_charm.png"))
 
+    # 2-frame alternating golden corner sparkles (32x32, 16x16 grid * 2) for NEW DEX celebration modal
+    sparkle_1_grid = [
+        "..Y..........Y..",
+        ".YWY........YWY.",
+        "..Y..........Y..",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "..Y..........Y..",
+        ".YWY........YWY.",
+        "..Y..........Y..",
+    ]
+    sparkle_2_grid = [
+        "....Y......Y....",
+        "................",
+        ".Y............Y.",
+        "YWY..........YWY",
+        ".Y............Y.",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        ".Y............Y.",
+        "YWY..........YWY",
+        ".Y............Y.",
+        "................",
+        "....Y......Y....",
+    ]
+    sp_pal = {".": None, "Y": (255, 213, 79, 255), "W": (255, 255, 255, 255)}
+    render_grid(sparkle_1_grid, sp_pal, scale=2).save(os.path.join(v_dir, "sparkle_1.png"))
+    render_grid(sparkle_2_grid, sp_pal, scale=2).save(os.path.join(v_dir, "sparkle_2.png"))
+
     # Native Bluetooth Disconnect Icon (16x16, 8x8 grid * 2) for IMG_STATUS DISCONNECT
     bt_off_grid = [
         "...BB...",

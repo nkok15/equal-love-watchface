@@ -561,6 +561,83 @@ WatchFace({
     setPopupVisible(false)
     setDexVisible(false)
 
+    // 10. Pre-created '★ NEW DEX ★' First-Time Unlock Celebration Modal (w=288, h=78, x=96, y=186, double gold border)
+    const newDexOuter = createWidget(widget.FILL_RECT, { x: px(96), y: px(186), w: px(288), h: px(78), radius: px(8), color: 0xffd54f })
+    const newDexGap = createWidget(widget.FILL_RECT, { x: px(98), y: px(188), w: px(284), h: px(74), radius: px(6), color: 0x000000 })
+    const newDexInner = createWidget(widget.FILL_RECT, { x: px(100), y: px(190), w: px(280), h: px(70), radius: px(5), color: 0xffd54f })
+    const newDexBg = createWidget(widget.FILL_RECT, { x: px(102), y: px(192), w: px(276), h: px(66), radius: px(4), color: 0x000000 })
+    const newDexIcon = createWidget(widget.IMG, { x: px(116), y: px(213), w: px(24), h: px(24), auto_scale: true, src: 'images/dex/dex_11.png' })
+    const newDexSparkle1 = createWidget(widget.IMG, { x: px(112), y: px(209), src: 'images/vfx/sparkle_1.png' })
+    const newDexSparkle2 = createWidget(widget.IMG, { x: px(112), y: px(209), src: 'images/vfx/sparkle_2.png' })
+    const newDexTitle = createWidget(widget.TEXT, {
+      x: px(152), y: px(201), w: px(220), h: px(22),
+      color: 0xffd54f, text_size: px(14), align_h: align.LEFT, align_v: align.CENTER_V,
+      text_style: text_style.NONE, text: '★ NEW DEX #01 ★',
+    })
+    const newDexName = createWidget(widget.TEXT, {
+      x: px(152), y: px(227), w: px(220), h: px(22),
+      color: 0xffffff, text_size: px(15), align_h: align.LEFT, align_v: align.CENTER_V,
+      text_style: text_style.ELLIPSIS, text: '',
+    })
+    const newDexBaseWidgets = [newDexOuter, newDexGap, newDexInner, newDexBg, newDexIcon, newDexTitle, newDexName]
+    this._pendingEndingBg = false
+
+    const hideNewDexModal = () => {
+      if (this._timers.newDexHide) { try { clearTimeout(this._timers.newDexHide) } catch (_e) {} this._timers.newDexHide = null }
+      if (this._timers.newDexSparkle) { try { clearTimeout(this._timers.newDexSparkle) } catch (_e) {} this._timers.newDexSparkle = null }
+      for (let i = 0; i < newDexBaseWidgets.length; i += 1) safeSetVis(newDexBaseWidgets[i], false)
+      safeSetVis(newDexSparkle1, false)
+      safeSetVis(newDexSparkle2, false)
+      if (this._pendingEndingBg) {
+        this._pendingEndingBg = false
+        this._currentBg = 'images/bg/stage_ending.png'
+        safeSetSrc(bgWidget, 'images/bg/stage_ending.png')
+      }
+    }
+
+    const flashHudDexCount = () => {
+      const seq = [0xffffff, 0xffd54f, 0xffffff, 0xffd54f]
+      let step = 0
+      const tick = () => {
+        try { hudDexWidget.setProperty(prop.MORE, { color: seq[step] }) } catch (_e) {}
+        step += 1
+        if (step < seq.length) this.scheduleTimer('hudDexFlash', tick, 220)
+      }
+      tick()
+    }
+
+    const showNewDexCelebration = (item, isComplete) => {
+      setPopupVisible(false)
+      setDexVisible(false)
+      const dnum = pad2(item.num)
+      safeSetSrc(newDexIcon, `images/${item.icon}.png`)
+      safeSetText(newDexTitle, isComplete ? '★ COMPLETE 20/20! ★' : `★ NEW DEX #${dnum} ★`)
+      safeSetText(newDexName, item.label || '')
+      this._pendingEndingBg = Boolean(isComplete)
+
+      for (let i = 0; i < newDexBaseWidgets.length; i += 1) safeSetVis(newDexBaseWidgets[i], true)
+      let spFrame = 0
+      const tickSparkle = () => {
+        safeSetVis(newDexSparkle1, spFrame === 0)
+        safeSetVis(newDexSparkle2, spFrame === 1)
+        spFrame = spFrame === 0 ? 1 : 0
+        this.scheduleTimer('newDexSparkle', tickSparkle, 250)
+      }
+      tickSparkle()
+      this.scheduleTimer('newDexHide', hideNewDexModal, 2500)
+
+      if (vibrator && !this._lowBatteryMode) {
+        try { vibrator.start() } catch (_e) {}
+        this.scheduleTimer('vibNewDex', () => { try { vibrator.stop() } catch (_e2) {} }, 35)
+      }
+      flashHudDexCount()
+    }
+
+    for (let i = 0; i < newDexBaseWidgets.length; i += 1) {
+      try { newDexBaseWidgets[i].addEventListener(event.CLICK_UP, hideNewDexModal) } catch (_e) {}
+    }
+    hideNewDexModal()
+
     // Sensors
     let stepSensor = null; let hrSensor = null; let batSensor = null
     let distSensor = null; let calSensor = null; let paiSensor = null
@@ -710,8 +787,9 @@ WatchFace({
       this._saveState = synced.state
       persistIfNeeded(forceSave || prevDate !== todayKey)
 
-      // Ending golden castle background at DEX 20/20, else Day (06-17) / Night (18-05)
-      const wantBg = synced.endingUnlocked
+      // Ending golden castle background at DEX 20/20 (deferred while 20/20 celebration modal is playing)
+      const deferEnding = Boolean(synced.newlyUnlockedDex && synced.endingUnlocked) || this._pendingEndingBg
+      const wantBg = (synced.endingUnlocked && !deferEnding)
         ? 'images/bg/stage_ending.png'
         : (hour >= 18 || hour < 6 ? 'images/bg/stage_night.png' : 'images/bg/stage_day.png')
       if (wantBg !== this._currentBg) {
@@ -751,7 +829,10 @@ WatchFace({
       try { memberNameWidget.setProperty(prop.MORE, { color: m.color }) } catch (_e) {}
       safeSetSrc(itemWidget, `images/items/bg_${m.id}.png`)
 
-      // Milestone NEW DEX! 3s banner flash (or Low-Battery MAIKA ZZZ banner)
+      // Milestone NEW DEX! celebration modal (or Low-Battery MAIKA ZZZ banner)
+      if (synced.newlyUnlockedDex) {
+        showNewDexCelebration(synced.newlyUnlockedDex, synced.endingUnlocked)
+      }
       if (this._lowBatteryMode) {
         safeSetSrc(skillIconWidget, 'images/icons/ic_sleep.png')
         safeSetText(skillBanner, 'MAIKA · ZZZ (LOW BAT)')
@@ -759,9 +840,6 @@ WatchFace({
           bannerBorder.setProperty(prop.MORE, { color: 0x475569 })
           skillBanner.setProperty(prop.MORE, { color: 0x94a3b8, text_size: px(14) })
         } catch (_e) {}
-      } else if (synced.newlyUnlockedDex) {
-        const dnum = pad2(synced.newlyUnlockedDex.num)
-        flashBannerTemp(`NEW DEX! #${dnum}`, 0xfacc15, 3000)
       } else if (!this._bannerOverrideActive) {
         const skill = evaluateMemberSkill(m, skillCtx)
         safeSetSrc(skillIconWidget, `images/icons/ic_${skill.icon}.png`)
@@ -1027,6 +1105,8 @@ WatchFace({
           if (vibrator) { try { vibrator.stop() } catch (_e) {} }
           setPopupVisible(false)
           setDexVisible(false)
+          hideNewDexModal()
+          try { hudDexWidget.setProperty(prop.MORE, { color: 0xffd54f }) } catch (_e) {}
           safeSetVis(bossHitImg, false)
           safeSetVis(vfxImg, false)
           safeSetVis(floatDmgText, false)
