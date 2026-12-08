@@ -195,6 +195,7 @@ WatchFace({
     this._lastSaveUtc = 0
     this._currentBg = null
     this._currentSpriteKey = null
+    this._currentBossPrefix = 'bear'
     this._memberAnim = null
     this._bossAnim = null
     this._cachedSlow = {}
@@ -583,7 +584,7 @@ WatchFace({
         safeSetText(dexDetailSub, kindDesc)
       } else {
         safeSetText(dexDetailTitle, `#${numStr} ??? (LOCKED)`)
-        safeSetText(dexDetailSub, 'MILESTONES / EX-KING DROP')
+        safeSetText(dexDetailSub, entry.hint || 'MILESTONES / EX-KING DROP')
       }
       this.scheduleTimer('dex', () => setDexVisible(false), 8000)
     }
@@ -760,6 +761,20 @@ WatchFace({
           anim_fps: 3, anim_size: 2, repeat_count: 0, anim_repeat: true,
         })
         safeSetAnimStatus(this._memberAnim, anim_status.START)
+      } catch (_e) {}
+    }
+
+    const switchBossSprite = (bossPrefix) => {
+      const target = bossPrefix || 'bear'
+      if (this._currentBossPrefix === target) return
+      this._currentBossPrefix = target
+      try {
+        safeSetAnimStatus(this._bossAnim, anim_status.STOP)
+        this._bossAnim.setProperty(prop.MORE, {
+          anim_path: 'images/boss', anim_prefix: target, anim_ext: 'png',
+          anim_fps: 2, anim_size: 2, repeat_count: 0, anim_repeat: true,
+        })
+        safeSetAnimStatus(this._bossAnim, this._lowBatteryMode ? anim_status.PAUSE : anim_status.START)
       } catch (_e) {}
     }
 
@@ -946,9 +961,10 @@ WatchFace({
         buffWidget.setProperty(prop.MORE, { color: buffCol })
       } catch (_e) {}
 
-      // Right BOSS HP 10-Block Pink Pixel Bar + 4-Stage Branch Border Color
+      // Right BOSS HP 10-Block Pink Pixel Bar + 4-Stage Branch Border Color & Live Boss Sprite
       const adv = synced.adventure
       const br = synced.bearBranch
+      switchBossSprite(br.spritePrefix)
       try { bossHpBorder.setProperty(prop.MORE, { color: br.borderColor }) } catch (_e) {}
       if (br.isPeace) {
         safeSetText(bossStatusText, 'PEACE ♥')

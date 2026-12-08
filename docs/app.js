@@ -86,17 +86,17 @@
   ];
 
   const DEX_CATALOG = [
-    ...MEMBERS.map((m, i) => ({ num: i + 1, icon: `${ASSET}/weapons/w16_${m.id}.png`, label: `${m.name} ${m.shortWeapon}` })),
-    { num: 11, icon: `${ASSET}/dex/dex_11.png`, label: 'SCOUT BEAR' },
-    { num: 12, icon: `${ASSET}/dex/dex_12.png`, label: 'RIBBON BEAR' },
-    { num: 13, icon: `${ASSET}/dex/dex_13.png`, label: 'CASTLE BEAR' },
-    { num: 14, icon: `${ASSET}/dex/dex_14.png`, label: 'HEART BEAR' },
-    { num: 15, icon: `${ASSET}/dex/dex_15.png`, label: 'EX BEAR KING' },
-    { num: 16, icon: `${ASSET}/dex/dex_16.png`, label: 'WHITE FLAG' },
-    { num: 17, icon: `${ASSET}/dex/dex_17.png`, label: 'SAILOR BOW' },
-    { num: 18, icon: `${ASSET}/dex/dex_18.png`, label: 'CLOUD TEACUP' },
-    { num: 19, icon: `${ASSET}/dex/dex_19.png`, label: 'BEAR CANNON' },
-    { num: 20, icon: `${ASSET}/dex/dex_20.png`, label: 'PINK TORCH' },
+    ...MEMBERS.map((m, i) => ({ num: i + 1, icon: `${ASSET}/weapons/w16_${m.id}.png`, label: `${m.name} ${m.shortWeapon}`, hint: 'HINT: DAILY MILESTONE DROP' })),
+    { num: 11, icon: `${ASSET}/dex/dex_11.png`, label: 'WHITE BEAR', hint: 'HINT: DEFEAT S1-S5 BEAR' },
+    { num: 12, icon: `${ASSET}/dex/dex_12.png`, label: 'RAGE BEAR', hint: 'HINT: EX-RAGE (6000+ STEPS)' },
+    { num: 13, icon: `${ASSET}/dex/dex_13.png`, label: 'CHARM BEAR', hint: 'HINT: EX-CHARM (NIGHT / STRESS)' },
+    { num: 14, icon: `${ASSET}/dex/dex_14.png`, label: 'KING BEAR', hint: 'HINT: DEFEAT #10 EX-KING' },
+    { num: 15, icon: `${ASSET}/dex/dex_15.png`, label: 'PEACE BEAR', hint: 'HINT: REACH 15 KILLS (PEACE)' },
+    { num: 16, icon: `${ASSET}/dex/dex_16.png`, label: 'WHITE FLAG', hint: 'HINT: MV SECRET PROP DROP' },
+    { num: 17, icon: `${ASSET}/dex/dex_17.png`, label: 'SAILOR BOW', hint: 'HINT: MV SECRET PROP DROP' },
+    { num: 18, icon: `${ASSET}/dex/dex_18.png`, label: 'CLOUD TEACUP', hint: 'HINT: MV SECRET PROP DROP' },
+    { num: 19, icon: `${ASSET}/dex/dex_19.png`, label: 'BEAR CANNON', hint: 'HINT: MV SECRET PROP DROP' },
+    { num: 20, icon: `${ASSET}/dex/dex_20.png`, label: 'PINK TORCH', hint: 'HINT: MV SECRET PROP DROP' },
   ];
 
   // Exact constants from watchface/index.js
@@ -181,20 +181,20 @@
     const defeated = state.defeatedBosses;
     const currentNum = defeated + 1;
     if (defeated >= 15 && !state.peaceChallengeOverride) {
-      return { mode: 'peace', currentNum, title: 'PEACE ♥', hudTag: `♥${defeated}`, borderHex: '#ff7eb3', critBonus: 1.0, counterType: null, isKing: false, isPeace: true };
+      return { mode: 'peace', spritePrefix: 'bear_peace', currentNum, title: 'PEACE ♥', hudTag: `♥${defeated}`, borderHex: '#ff7eb3', critBonus: 1.0, counterType: null, isKing: false, isPeace: true };
     }
     if (currentNum >= 10 && currentNum % 10 === 0) {
-      return { mode: 'king', currentNum, title: `KING #${currentNum}`, hudTag: `K${currentNum}`, borderHex: '#ffd54f', critBonus: 1.0, counterType: 'counter', isKing: true, isPeace: false };
+      return { mode: 'king', spritePrefix: 'bear_king', currentNum, title: `KING #${currentNum}`, hudTag: `K${currentNum}`, borderHex: '#ffd54f', critBonus: 1.0, counterType: 'counter', isKing: true, isPeace: false };
     }
     if (currentNum > 5) {
       const isLateNight = state.forceLateNightCharm || state.scene === 'night';
       const isRage = !isLateNight && (state.steps >= 6000 || state.hr >= 100);
       if (isRage) {
-        return { mode: 'rage', currentNum, title: `EX-RAGE #${currentNum}`, hudTag: `#${currentNum}`, borderHex: '#ff5252', critBonus: 1.2, counterType: 'counter', isKing: false, isPeace: false };
+        return { mode: 'rage', spritePrefix: 'bear_rage', currentNum, title: `EX-RAGE #${currentNum}`, hudTag: `#${currentNum}`, borderHex: '#ff5252', critBonus: 1.2, counterType: 'counter', isKing: false, isPeace: false };
       }
-      return { mode: 'charm', currentNum, title: `EX-CHARM #${currentNum}`, hudTag: `#${currentNum}`, borderHex: '#d580ff', critBonus: 1.0, counterType: 'charm', isKing: false, isPeace: false };
+      return { mode: 'charm', spritePrefix: 'bear_charm', currentNum, title: `EX-CHARM #${currentNum}`, hudTag: `#${currentNum}`, borderHex: '#d580ff', critBonus: 1.0, counterType: 'charm', isKing: false, isPeace: false };
     }
-    return { mode: 'normal', currentNum, title: 'HP', hudTag: `S${currentNum}`, borderHex: '#b4b0d4', critBonus: 1.0, counterType: 'counter', isKing: false, isPeace: false };
+    return { mode: 'normal', spritePrefix: 'bear', currentNum, title: 'HP', hudTag: `S${currentNum}`, borderHex: '#b4b0d4', critBonus: 1.0, counterType: 'counter', isKing: false, isPeace: false };
   }
 
   // --------------------------------------------------------------------------
@@ -449,7 +449,7 @@
         dexDetailSubEl.textContent = entry.num <= 10 ? 'MEMBER SIGNATURE WEAPON' : entry.num <= 15 ? 'WHITE BEAR ARMY BOSS' : 'MV SECRET STORY PROP';
       } else {
         dexDetailTitleEl.textContent = `#${numStr} ??? (LOCKED)`;
-        dexDetailSubEl.textContent = 'MILESTONES / EX-KING DROP';
+        dexDetailSubEl.textContent = entry.hint || 'MILESTONES / EX-KING DROP';
       }
       schedule('dex', () => dexLayer.classList.add('wf-hidden'), 8000);
     });
@@ -609,11 +609,12 @@
         ? `${ASSET}/bg/stage_night.png`
         : `${ASSET}/bg/stage_day.png`;
 
-    // Member & Boss sprites
+    // Member & Boss sprites (live branch boss variant!)
     const outfitKey = state.lowBattery ? 'white' : state.outfit;
     const mFrame = state.lowBattery ? 0 : state.memberFrame;
+    const brNow = resolveBearBranch();
     memberImg.src = `${ASSET}/members/${m.id}_${outfitKey}_${mFrame}.png`;
-    bossImg.src = `${ASSET}/boss/bear_${state.lowBattery ? 0 : state.bossFrame}.png`;
+    bossImg.src = `${ASSET}/boss/${brNow.spritePrefix}_${state.lowBattery ? 0 : state.bossFrame}.png`;
 
     // Member Card
     memberCodeEl.textContent = `${state.autoDeploy ? 'AUTO ' : 'MEMBER '}${m.code}`;
@@ -1239,7 +1240,8 @@
   setInterval(() => {
     if (state.lowBattery || state.aodMode) return;
     state.bossFrame = (state.bossFrame + 1) % 2;
-    bossImg.src = `${ASSET}/boss/bear_${state.bossFrame}.png`;
+    const brNow = resolveBearBranch();
+    bossImg.src = `${ASSET}/boss/${brNow.spritePrefix}_${state.bossFrame}.png`;
   }, 500);
   setInterval(() => {
     if (state.aodMode) {

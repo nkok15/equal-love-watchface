@@ -297,7 +297,7 @@
             </div>
             <ul class="bullet-list">
               <li><strong>10 格獨立像素方塊血條</strong>：改採離散方塊切換 <code>VISIBLE</code>，徹底杜絕 T-Rex 3 Pro 動態改寬不重繪問題。</li>
-              <li><strong>8-bit Indexed PNG 資產壓縮</strong>：全套 182 張像素圖僅佔 <strong>218.7 KB</strong>，所有彈窗預建復用、嚴禁點擊洩漏記憶體。</li>
+              <li><strong>8-bit Indexed PNG 資產壓縮</strong>：全套 190 張像素圖僅佔 <strong>229.3 KB</strong>（含 10 把真實專屬武器與 5 種分支白熊），所有彈窗預建復用、嚴禁點擊洩漏記憶體。</li>
               <li><strong>原生低耗電元件</strong>：秒數與 HRV 採系統原生 <code>IMG_TIME</code> / <code>TEXT_IMG</code>，藍牙斷線採原生 <code>IMG_STATUS</code>。</li>
               <li><strong>AOD 防烙印護屏</strong>：AOD 低亮度空心 <code>=LOVE</code> Logo（暗粉 <code>#8C3B58</code>）＋ 暗灰白時間（<code>#999999</code>）＋ 每分鐘 3×3（<code>±6px</code>）Pixel Shift 防烙印。</li>
             </ul>
@@ -336,35 +336,55 @@
             </div>
           </article>
 
-          <!-- 7. Daily White Bear 4-Stage Branch Table -->
+          <!-- 7. Daily White Bear 4-Stage Branch & DEX #11-#15 Visual Showcase -->
           <article class="pixel-box pixel-box--pink feature-card feature-card--full">
             <div class="feature-head">
               <span class="feature-icon">🐻</span>
-              <h3>每日白熊擊倒數 4 階段分支系統（每日 00:00 重置）</h3>
+              <h3>白熊分支與圖鑑一覽（<code>#11</code>–<code>#15</code> · 每日 00:00 重置擊倒數）</h3>
             </div>
-            <p style="font-size: 0.92rem; color: var(--c-muted); margin-bottom: 12px;">
-              隨著當日打倒的白熊數量推進，血條框顏色與戰鬥機制會動態進入 4 大分支：
+            <p style="font-size: 0.92rem; color: var(--c-muted); margin-bottom: 14px;">
+              隨著當日打倒的白熊數量推進，戰場白熊外觀、血條框顏色與戰鬥機制會動態進入 4 大分支，並同步收錄於 <code>350×310</code> 大圖鑑第 3 列（點擊任一格可查看解鎖提示）：
             </p>
             <div class="hotspot-grid">
               <div class="hotspot-item" style="border-color: #b4b0d4;">
-                <span class="hs-zone" style="color: #b4b0d4;">1～5 隻 · 主線 S1～S5</span>
-                依序登場 5 種白熊（對應圖鑑 <code>#11</code>～<code>#15</code>），標準戰鬥節奏。
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <img src="./public/assets/boss/bear_0.png" alt="WHITE BEAR" width="44" height="50" style="image-rendering:pixelated;" />
+                  <img src="./public/assets/dex/dex_11.png" alt="DEX #11" width="28" height="28" style="image-rendering:pixelated;border:1px solid #b4b0d4;padding:2px;background:#000;" />
+                  <span class="hs-zone" style="color: #b4b0d4;margin:0;">#11 WHITE BEAR<br />主線 S1～S5</span>
+                </div>
+                1～5 隻標準主線白熊，經典 MV 白熊外觀與標準戰鬥節奏。
               </div>
               <div class="hotspot-item" style="border-color: #ff5252;">
-                <span class="hs-zone" style="color: #ff5252;">6～9 隻 · EX-RAGE 狂暴分支</span>
-                步數 ≥ 6,000 或心率 ≥ 100 觸發；血條框轉紅粉 <code>#FF5252</code>，玩家爆擊傷害 <strong>+20%</strong>！
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <img src="./public/assets/boss/bear_rage_0.png" alt="RAGE BEAR" width="44" height="50" style="image-rendering:pixelated;" />
+                  <img src="./public/assets/dex/dex_12.png" alt="DEX #12" width="28" height="28" style="image-rendering:pixelated;border:1px solid #ff5252;padding:2px;background:#000;" />
+                  <span class="hs-zone" style="color: #ff5252;margin:0;">#12 RAGE BEAR<br />EX-RAGE 狂暴分支</span>
+                </div>
+                6～9 隻且步數 ≥ 6,000 或心率 ≥ 100 觸發；怒眉＋紅怒筋 💢、紅粉框 <code>#FF5252</code>，玩家爆擊傷害 <strong>+20%</strong>！
               </div>
               <div class="hotspot-item" style="border-color: #d580ff;">
-                <span class="hs-zone" style="color: #d580ff;">6～9 隻 · EX-CHARM 魅惑分支</span>
-                深夜（22:00–05:00）或未達狂暴條件觸發；血條框轉紫粉 <code>#D580FF</code>，白熊反擊改為 <code>CHARM WAVE!</code>（依 B-RES 抗性接招）。
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <img src="./public/assets/boss/bear_charm_0.png" alt="CHARM BEAR" width="44" height="50" style="image-rendering:pixelated;" />
+                  <img src="./public/assets/dex/dex_13.png" alt="DEX #13" width="28" height="28" style="image-rendering:pixelated;border:1px solid #d580ff;padding:2px;background:#000;" />
+                  <span class="hs-zone" style="color: #d580ff;margin:0;">#13 CHARM BEAR<br />EX-CHARM 魅惑分支</span>
+                </div>
+                深夜（22:00–05:00）或未達狂暴條件觸發；愛心眼＋粉紅蝴蝶結、紫粉框 <code>#D580FF</code>，反擊觸發 <code>CHARM WAVE!</code>（依 B-RES 判定抗性）。
               </div>
               <div class="hotspot-item" style="border-color: #ffd54f;">
-                <span class="hs-zone" style="color: #ffd54f;">逢 10 倍數 · EX-KING 決戰</span>
-                血條框轉亮金 <code>#FFD54F</code> 顯示 <code>KING #10</code>；擊破強制<strong>保底解鎖 1 個未持有 DEX</strong> 並播放星光特效！
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <img src="./public/assets/boss/bear_king_0.png" alt="KING BEAR" width="44" height="50" style="image-rendering:pixelated;" />
+                  <img src="./public/assets/dex/dex_14.png" alt="DEX #14" width="28" height="28" style="image-rendering:pixelated;border:1px solid #ffd54f;padding:2px;background:#000;" />
+                  <span class="hs-zone" style="color: #ffd54f;margin:0;">#14 KING BEAR<br />#10 EX-KING 決戰</span>
+                </div>
+                逢 10 倍數登場；亮金皇冠＋紅金披風、亮金框 <code>#FFD54F</code>，滿充能發射白熊大砲，擊破<strong>強制保底解鎖 1 格未持有 DEX</strong>！
               </div>
               <div class="hotspot-item" style="border-color: #ff7eb3;">
-                <span class="hs-zone" style="color: #ff7eb3;">第 15 隻以上 · 隱藏 PEACE 和平分支</span>
-                觸發 <code>★ PEACE TREATY! ★</code> 休戰彩蛋，點擊改為摸頭冒愛心 <code>+LOVE ♥</code>；<strong>雙擊右側血條框</strong>可隨時切換回 EX 無限挑戰。
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <img src="./public/assets/boss/bear_peace_0.png" alt="PEACE BEAR" width="44" height="50" style="image-rendering:pixelated;" />
+                  <img src="./public/assets/dex/dex_15.png" alt="DEX #15" width="28" height="28" style="image-rendering:pixelated;border:1px solid #ff7eb3;padding:2px;background:#000;" />
+                  <span class="hs-zone" style="color: #ff7eb3;margin:0;">#15 PEACE BEAR<br />15 隻隱藏和平分支</span>
+                </div>
+                單日達 15 隻觸發 <code>★ PEACE TREATY! ★</code>；彎月微笑＋舉白旗，點擊改為摸頭冒愛心 <code>+LOVE ♥</code>，<strong>雙擊右側血條框</strong>可隨時切回 EX 挑戰。
               </div>
             </div>
           </article>

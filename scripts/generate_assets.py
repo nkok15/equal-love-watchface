@@ -603,6 +603,65 @@ def generate_boss():
     render_grid(bear_1, pal, scale=4).save(os.path.join(b_dir, "bear_1.png"))      # 64x72
     render_grid(bear_hit, pal_hit, scale=4).save(os.path.join(b_dir, "bear_hit.png"))
 
+    # 4 Branch White Bear Variants (64x72, 2 frames each, reusing exact bear base + distinct features!)
+    pal_ext = dict(pal)
+    pal_ext.update({
+        "R": (255, 72, 88, 255),    # rage red / royal crimson
+        "D": (185, 28, 48, 255),    # dark crimson cape shade
+        "Y": (255, 213, 79, 255),   # bright gold crown
+        "H": (255, 77, 148, 255),   # charm hot-pink heart / bow
+        "L": (213, 128, 255, 255),  # charm lavender-pink highlight
+        "M": (148, 163, 184, 255),  # flag pole silver
+    })
+
+    def make_variant(base_grid, mode, frame):
+        g = [list(r) for r in base_grid]
+        dy = 1 if frame == 1 else 0
+        def put(x, y, ch):
+            yy = y + dy
+            if 0 <= yy < 18 and 0 <= x < 16:
+                g[yy][x] = ch
+
+        if mode == "rage":
+            # Angry slanted brows + red anger vein (💢) on top-right forehead
+            put(4, 4, "R"); put(5, 5, "R"); put(11, 4, "R"); put(10, 5, "R")
+            put(11, 2, "R"); put(13, 2, "R"); put(12, 3, "R"); put(11, 4, "R"); put(13, 4, "R")
+            put(6, 9, "R"); put(9, 9, "R")
+        elif mode == "charm":
+            # Pink heart eyes + cute pink-lavender bow between ears
+            put(4, 5, "H"); put(5, 5, "H"); put(4, 6, "H")
+            put(10, 5, "H"); put(11, 5, "H"); put(11, 6, "H")
+            for bx, by, ch in [(5, 1, "H"), (6, 1, "L"), (7, 2, "H"), (8, 2, "H"), (9, 1, "L"), (10, 1, "H"), (6, 2, "H"), (9, 2, "H")]:
+                put(bx, by, ch)
+        elif mode == "king":
+            # Bright golden 3-point crown + royal crimson/gold cape
+            for cx, cy, ch in [
+                (5, 0, "Y"), (8, 0, "Y"), (10, 0, "Y"),
+                (5, 1, "Y"), (6, 1, "Y"), (7, 1, "R"), (8, 1, "Y"), (9, 1, "R"), (10, 1, "Y"),
+                (5, 2, "Y"), (6, 2, "Y"), (7, 2, "Y"), (8, 2, "Y"), (9, 2, "Y"), (10, 2, "Y"),
+            ]:
+                put(cx, cy, ch)
+            for ry in range(10, 15):
+                put(0, ry, "R"); put(1, ry, "D"); put(14, ry, "D"); put(15, ry, "R")
+            put(1, 10, "Y"); put(14, 10, "Y")
+        elif mode == "peace":
+            # Happy smiling crescent eyes + rosy cheeks + raised white peace flag
+            put(4, 5, "W"); put(11, 5, "W")
+            put(4, 5, "K"); put(5, 4, "K"); put(6, 5, "K")
+            put(9, 5, "K"); put(10, 4, "K"); put(11, 5, "K")
+            put(3, 6, "P"); put(12, 6, "P")
+            # White peace flag held on right side
+            for fy in range(1, 11):
+                put(14, fy, "M")
+            for fy in range(1, 6):
+                put(11, fy, "W"); put(12, fy, "W"); put(13, fy, "W")
+            put(12, 3, "H")
+        return ["".join(r) for r in g]
+
+    for vmode in ("rage", "charm", "king", "peace"):
+        render_grid(make_variant(bear_0, vmode, 0), pal_ext, scale=4).save(os.path.join(b_dir, f"bear_{vmode}_0.png"))
+        render_grid(make_variant(bear_1, vmode, 1), pal_ext, scale=4).save(os.path.join(b_dir, f"bear_{vmode}_1.png"))
+
 
 def generate_weapons_vfx_and_icons():
     w_dir = os.path.join(OUT, "weapons")
@@ -1169,15 +1228,102 @@ def generate_weapons_vfx_and_icons():
     ]
     render_grid(book_grid, {".": None, "Y": (255, 213, 79, 255), "W": (255, 248, 220, 255)}, scale=2).save(os.path.join(ic_dir, "hud_book.png"))
 
-    # DEX 16x16 icons (#11..#20 + locked '?')
+    # DEX 24x24 icons: Row 3 (#11..#15) are 5 genuinely distinct 12x12*2 White Bear branch portraits!
     dex_dir = os.path.join(OUT, "dex")
     ensure_dir(dex_dir)
+    dex_bear_pal = {
+        ".": None,
+        "K": (24, 24, 34, 255),
+        "W": (255, 255, 255, 255),
+        "S": (226, 232, 240, 255),
+        "P": (249, 168, 212, 255),
+        "H": (255, 77, 148, 255),
+        "R": (255, 72, 88, 255),
+        "Y": (255, 213, 79, 255),
+        "L": (213, 128, 255, 255),
+        "M": (148, 163, 184, 255),
+    }
+    dex_bear_12 = {
+        # #11 WHITE BEAR (Classic MV white bear)
+        "dex_11": [
+            ".KKK....KKK.",
+            "KWPKKKKKKPWK",
+            "KWWWWWWWWWWK",
+            "KWWKWWWWKWWK",
+            "KWWWWSSWWWWK",
+            "KWWWSKKSWWWK",
+            ".KWWWWWWWWK.",
+            "..KWWPPWWK..",
+            ".KWWPPPPWWK.",
+            ".KWWWWWWWWK.",
+            "..KKK..KKK..",
+            "............",
+        ],
+        # #12 RAGE BEAR (Angry slanted eyebrows + red 💢 anger vein)
+        "dex_12": [
+            ".KKK...R.R..",
+            "KWPKKKK.R.K.",
+            "KWWWWWWWRRWK",
+            "KWRKWWWWKRWK",
+            "KWWKRWWKRWWK",
+            "KWWWSKKSWWWK",
+            ".KWWWWWWWWK.",
+            "..KWWRRWWK..",
+            ".KWWRRRRWWK.",
+            ".KWWWWWWWWK.",
+            "..KKK..KKK..",
+            "............",
+        ],
+        # #13 CHARM BEAR (Pink heart eyes + cute pink ribbon bow)
+        "dex_13": [
+            ".KK.HH.HH.KK",
+            "KWP.HLHHLPWK",
+            "KWWWWWWWWWWK",
+            "KWHHWWWWHHWK",
+            "KWWHSWWSWHWK",
+            "KWWWSKKSWWWK",
+            ".KWWWWWWWWK.",
+            "..KWWLLWWK..",
+            ".KWWLHHLLWK.",
+            ".KWWWWWWWWK.",
+            "..KKK..KKK..",
+            "............",
+        ],
+        # #14 KING BEAR (Bright golden crown + royal crimson cape)
+        "dex_14": [
+            "...Y.YY.Y...",
+            ".KKYYYYYYKK.",
+            "KWPKYRYRYPWK",
+            "KWWKWWWWKWWK",
+            "KWWWWSSWWWWK",
+            "KWWWSKKSWWWK",
+            "R.KWWWWWWK.R",
+            "RRKWYPPYWKRR",
+            "RRKWWWWWWKRR",
+            "R.KWWWWWWK.R",
+            "..KKK..KKK..",
+            "............",
+        ],
+        # #15 PEACE BEAR (Crescent smiling eyes + raised white peace flag)
+        "dex_15": [
+            ".KK....WWWM.",
+            "KWPKKK.WHWM.",
+            "KWWWWW.WWWM.",
+            "KWKKWWKKWKM.",
+            "KPWWSSWWPKM.",
+            "KWWWSKKSWKM.",
+            ".KWWWWWWKKM.",
+            "..KWWPPWWKM.",
+            ".KWWPPPPWKM.",
+            ".KWWWWWWKKM.",
+            "..KKK..KKK..",
+            "............",
+        ],
+    }
+    for dname, dgrid in dex_bear_12.items():
+        render_grid(dgrid, dex_bear_pal, scale=2).save(os.path.join(dex_dir, f"{dname}.png"))  # 24x24!
+
     dex_specs = {
-        "dex_11": ((226, 232, 240, 255), ["A..AA..A", "AAAAAAAA", "AAKAAKAA", "AAAAAAAA", ".AAAAAA.", ".AA..AA.", "........", "........"]),
-        "dex_12": ((249, 168, 212, 255), ["A..AA..A", "AAAAAAAA", "AAKAAKAA", "AAWWWWAA", ".AAAAAA.", ".AA..AA.", "........", "........"]),
-        "dex_13": ((212, 196, 176, 255), ["A.A..A.A", "AAAAAAAA", "AAKAAKAA", "AAAAAAAA", "AAWWWWAA", ".AA..AA.", "........", "........"]),
-        "dex_14": ((244, 114, 182, 255), ["A..AA..A", "AWAAAAWA", "AAKAAKAA", "AAWWWWAA", ".AAAAAA.", ".AW..WA.", "........", "........"]),
-        "dex_15": ((250, 204, 21, 255),  ["..AAAA..", "AWAAAAWA", "AAKAAKAA", "AAAAAAAA", ".AAAAAA.", ".AA..AA.", "........", "........"]),
         "dex_16": ((255, 255, 255, 255), [".A......", ".AAAAAA.", ".AAWWAA.", ".AAAAAA.", ".A......", ".A......", ".A......", "........"]),
         "dex_17": ((96, 165, 250, 255),  ["........", "AA....AA", "AAAWWAAA", ".AAWWAA.", "AA....AA", "A......A", "........", "........"]),
         "dex_18": ((254, 240, 138, 255), ["..W..W..", "........", ".AAAAAA.", ".AAAAWAA", ".AAAAAA.", "..AAAA..", ".WWWWWW.", "........"]),

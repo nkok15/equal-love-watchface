@@ -85,11 +85,11 @@ export const DEX_CATALOG = [
     icon: `weapons/w16_${m.id}`,
     label: `${m.name} ${m.shortWeapon}`,
   })),
-  { num: 11, id: 'dex_11', kind: 'boss', icon: 'dex/dex_11', label: 'SCOUT BEAR' },
-  { num: 12, id: 'dex_12', kind: 'boss', icon: 'dex/dex_12', label: 'RIBBON BEAR' },
-  { num: 13, id: 'dex_13', kind: 'boss', icon: 'dex/dex_13', label: 'CASTLE BEAR' },
-  { num: 14, id: 'dex_14', kind: 'boss', icon: 'dex/dex_14', label: 'HEART BEAR' },
-  { num: 15, id: 'dex_15', kind: 'boss', icon: 'dex/dex_15', label: 'EX BEAR KING' },
+  { num: 11, id: 'dex_11', kind: 'boss', icon: 'dex/dex_11', label: 'WHITE BEAR', hint: 'HINT: DEFEAT S1-S5 BEAR' },
+  { num: 12, id: 'dex_12', kind: 'boss', icon: 'dex/dex_12', label: 'RAGE BEAR', hint: 'HINT: EX-RAGE (6000+ STEPS)' },
+  { num: 13, id: 'dex_13', kind: 'boss', icon: 'dex/dex_13', label: 'CHARM BEAR', hint: 'HINT: EX-CHARM (NIGHT / STRESS)' },
+  { num: 14, id: 'dex_14', kind: 'boss', icon: 'dex/dex_14', label: 'KING BEAR', hint: 'HINT: DEFEAT #10 EX-KING' },
+  { num: 15, id: 'dex_15', kind: 'boss', icon: 'dex/dex_15', label: 'PEACE BEAR', hint: 'HINT: REACH 15 KILLS (PEACE)' },
   { num: 16, id: 'dex_16', kind: 'mv', icon: 'dex/dex_16', label: 'WHITE FLAG' },
   { num: 17, id: 'dex_17', kind: 'mv', icon: 'dex/dex_17', label: 'SAILOR BOW' },
   { num: 18, id: 'dex_18', kind: 'mv', icon: 'dex/dex_18', label: 'CLOUD TEACUP' },
@@ -419,6 +419,7 @@ export function resolveBearBranch(defeatedBosses = 0, ctx = {}) {
   if (defeated >= 15 && !forceEx) {
     return {
       mode: 'peace',
+      spritePrefix: 'bear_peace',
       currentNum,
       title: 'PEACE ♥',
       hudTag: `♥${defeated}`,
@@ -432,6 +433,7 @@ export function resolveBearBranch(defeatedBosses = 0, ctx = {}) {
   if (currentNum >= 10 && currentNum % 10 === 0) {
     return {
       mode: 'king',
+      spritePrefix: 'bear_king',
       currentNum,
       title: `KING #${currentNum}`,
       hudTag: `K${currentNum}`,
@@ -448,6 +450,7 @@ export function resolveBearBranch(defeatedBosses = 0, ctx = {}) {
     if (isRage) {
       return {
         mode: 'rage',
+        spritePrefix: 'bear_rage',
         currentNum,
         title: `EX-RAGE #${currentNum}`,
         hudTag: `#${currentNum}`,
@@ -460,6 +463,7 @@ export function resolveBearBranch(defeatedBosses = 0, ctx = {}) {
     }
     return {
       mode: 'charm',
+      spritePrefix: 'bear_charm',
       currentNum,
       title: `EX-CHARM #${currentNum}`,
       hudTag: `#${currentNum}`,
@@ -472,6 +476,7 @@ export function resolveBearBranch(defeatedBosses = 0, ctx = {}) {
   }
   return {
     mode: 'normal',
+    spritePrefix: 'bear',
     currentNum,
     title: 'HP',
     hudTag: `S${currentNum}`,
