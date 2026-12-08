@@ -37,6 +37,8 @@ html {
   font-family: var(--font-zh);
   font-size: 16px;
   line-height: 1.65;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -46,6 +48,7 @@ body {
     radial-gradient(circle at 82% 18%, rgba(255, 126, 179, 0.12) 0%, transparent 40%),
     linear-gradient(180deg, #070b18 0%, #0b1228 45%, #070b18 100%);
   min-height: 100vh;
+  max-width: 100%;
   overflow-x: hidden;
 }
 
@@ -1207,4 +1210,289 @@ svg.pixel-svg {
   .btn-grid-2 {
     grid-template-columns: 1fr;
   }
+}
+
+/* ==========================================================================
+   DESKTOP / MOBILE MANUAL VIEW MODE TOGGLE (body.view-desktop / body.view-mobile)
+   ========================================================================== */
+.view-mode-btn {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  border-color: var(--c-gold);
+  color: var(--c-gold);
+  background: #1b1708;
+  white-space: nowrap;
+}
+
+.view-mode-btn:hover {
+  border-color: #ffe47a;
+  background: #33290b;
+  color: #ffffff;
+}
+
+/* Desktop Mode: explicitly preserves current desktop layout even on narrow windows if chosen */
+body.view-desktop .container {
+  max-width: 1200px;
+}
+
+/* Mobile Mode: strict zero horizontal overflow, vertical console stack, concentric watch scaling */
+body.view-mobile {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body.view-mobile .container {
+  max-width: 460px;
+  padding: 0 12px;
+}
+
+body.view-mobile .nav-inner {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+body.view-mobile .brand {
+  justify-content: space-between;
+}
+
+body.view-mobile .nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+body.view-mobile .nav-links a {
+  font-size: 0.78rem;
+  padding: 4px 7px;
+}
+
+body.view-mobile .hero {
+  padding: 20px 0 40px;
+}
+
+body.view-mobile .hero-title {
+  font-size: 1.35rem;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+body.view-mobile .hero-sub,
+body.view-mobile .section-desc {
+  font-size: 0.88rem;
+}
+
+body.view-mobile .section {
+  padding: 42px 0;
+}
+
+body.view-mobile .section-title {
+  font-size: 1.25rem;
+  overflow-wrap: break-word;
+}
+
+body.view-mobile .sim-grid {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 18px;
+}
+
+body.view-mobile .watch-stage {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+body.view-mobile .trex-bezel {
+  width: min(100%, 340px);
+  padding: 14px;
+}
+
+body.view-mobile .sim-hint-bar {
+  width: 100%;
+  min-width: 0;
+  font-size: 0.78rem;
+  padding: 8px 10px;
+}
+
+/* LIVE CONTROL CONSOLE: strict vertical stack, full-width wrapping controls */
+body.view-mobile .console-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 14px;
+  overflow: hidden;
+}
+
+body.view-mobile .console-title {
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.68rem;
+}
+
+body.view-mobile .console-label {
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+body.view-mobile .btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+
+body.view-mobile .btn-row .px-btn {
+  flex: 1 1 calc(50% - 6px);
+  min-width: 0;
+  font-size: 0.76rem;
+  padding: 7px 8px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+}
+
+body.view-mobile .btn-grid-2 {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+
+body.view-mobile .btn-grid-2 .px-btn {
+  width: 100%;
+  font-size: 0.8rem;
+  padding: 8px 10px;
+  white-space: normal;
+  text-align: center;
+}
+
+body.view-mobile .px-slider {
+  width: 100%;
+  max-width: 100%;
+}
+
+body.view-mobile .console-status-log {
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+/* 10-Member Roster Wall: 2-column mobile grid with zero text overflow */
+body.view-mobile .roster-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body.view-mobile .member-card {
+  min-width: 0;
+  padding: 9px;
+  gap: 6px;
+}
+
+body.view-mobile .member-top {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+body.view-mobile .member-avatar {
+  width: 56px;
+  height: 56px;
+}
+
+body.view-mobile .member-meta {
+  width: 100%;
+}
+
+body.view-mobile .member-name {
+  font-size: 0.72rem;
+  overflow-wrap: break-word;
+}
+
+body.view-mobile .member-class {
+  font-size: 0.48rem;
+  line-height: 1.4;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  justify-content: center;
+  text-align: center;
+}
+
+body.view-mobile .member-kv {
+  font-size: 0.7rem;
+  overflow-wrap: anywhere;
+}
+
+body.view-mobile .member-kv span strong {
+  font-size: 0.5rem;
+}
+
+body.view-mobile .stat-mini {
+  grid-template-columns: 30px 1fr 26px;
+  font-size: 0.46rem;
+  gap: 4px;
+}
+
+/* Features, White Bear Branch Showcase, Spoiler Cards, Install & Disclaimer: single column */
+body.view-mobile .features-grid,
+body.view-mobile .install-grid,
+body.view-mobile .disclaimer-grid,
+body.view-mobile .hotspot-grid {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+body.view-mobile .feature-card {
+  padding: 14px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+body.view-mobile .feature-card h3 {
+  font-size: 0.96rem;
+  overflow-wrap: break-word;
+}
+
+body.view-mobile .hud-trio-demo {
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.62rem;
+  padding: 10px;
+}
+
+body.view-mobile .hotspot-item {
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-size: 0.82rem;
+}
+
+body.view-mobile .hotspot-item .hs-zone {
+  font-size: 0.56rem;
+  overflow-wrap: break-word;
+}
+
+body.view-mobile .spoiler-trigger {
+  padding: 12px 14px;
+  font-size: 0.88rem;
+}
+
+body.view-mobile .spoiler-body {
+  padding: 12px 14px;
+  font-size: 0.84rem;
+}
+
+body.view-mobile .qr-placeholder {
+  max-width: 100%;
+}
+
+body.view-mobile .disclaimer-col {
+  font-size: 0.78rem;
+  overflow-wrap: break-word;
 }

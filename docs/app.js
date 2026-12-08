@@ -277,6 +277,43 @@
   window.addEventListener('resize', updateWatchScale);
   requestAnimationFrame(updateWatchScale);
 
+  // Desktop / Mobile View Mode Switcher (auto-detect on first visit, persists in localStorage)
+  const VIEW_MODE_KEY = 'equal_love_view_mode';
+  const btnViewMode = document.getElementById('btnViewMode');
+
+  function applyViewMode(mode, persist) {
+    const normalized = mode === 'mobile' ? 'mobile' : 'desktop';
+    document.body.classList.remove('view-desktop', 'view-mobile');
+    document.body.classList.add(normalized === 'mobile' ? 'view-mobile' : 'view-desktop');
+    if (btnViewMode) {
+      btnViewMode.textContent = normalized === 'mobile' ? '💻 切換電腦版' : '📱 切換手機版';
+      btnViewMode.setAttribute('data-mode', normalized);
+    }
+    if (persist) {
+      try { localStorage.setItem(VIEW_MODE_KEY, normalized); } catch (_e) {}
+    }
+    // Immediately recalculate concentric .wf-root scale after class/layout change!
+    updateWatchScale();
+    requestAnimationFrame(() => {
+      updateWatchScale();
+      setTimeout(updateWatchScale, 60);
+    });
+  }
+
+  let initialViewMode = window.innerWidth <= 768 ? 'mobile' : 'desktop';
+  try {
+    const savedMode = localStorage.getItem(VIEW_MODE_KEY);
+    if (savedMode === 'mobile' || savedMode === 'desktop') initialViewMode = savedMode;
+  } catch (_e) {}
+  applyViewMode(initialViewMode, false);
+
+  if (btnViewMode) {
+    btnViewMode.addEventListener('click', () => {
+      const nextMode = document.body.classList.contains('view-mobile') ? 'desktop' : 'mobile';
+      applyViewMode(nextMode, true);
+    });
+  }
+
   // --------------------------------------------------------------------------
   // 4. MOUNT 1:1 WATCHFACE DOM LAYERS (Exact coordinates from watchface/index.js)
   // --------------------------------------------------------------------------
